@@ -1,0 +1,13 @@
+/* Top bar blur — YouTube already blurs the masthead, but behind a 90% opaque
+   fill. Thin the fill so the page shows through as frosted glass. */
+ytd-masthead #background.ytd-masthead,
+ytd-app #frosted-glass {
+  -webkit-backdrop-filter: blur(20px) !important;
+  backdrop-filter: blur(20px) !important;
+  background-color: rgba(15, 15, 15, 0.55) !important;
+}
+
+html:not([dark]) ytd-masthead #background.ytd-masthead,
+html:not([dark]) ytd-app #frosted-glass {
+  background-color: rgba(255, 255, 255, 0.55) !important;
+}

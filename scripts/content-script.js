@@ -61,6 +61,7 @@
     "compact-sidebar": ["styles/youtube/compact-sidebar.css"],
     "hide-filter-chips": ["styles/youtube/hide-filter-chips.css"],
     "player-blur": ["styles/youtube/player-blur.css"],
+    "top-bar-blur": ["styles/youtube/top-bar-blur.css"],
     "fullscreen-transition": ["styles/youtube/fullscreen-transition.css"],
     "thumbnail-hover": ["styles/youtube/thumbnail-hover.css"],
     "hide-distractions": ["styles/youtube/hide-distractions.css"],
@@ -191,6 +192,7 @@
     hideHeader: "styles/youtube/theater-hide-header.css",
     headerBlur: "styles/youtube/theater-header-blur.css",
     hoverComments: "styles/youtube/theater-hover-comments.css",
+    commentsBlur: "styles/youtube/theater-comments-blur.css",
     commentsRight: "styles/youtube/theater-comments-right.css",
   };
 
@@ -198,6 +200,7 @@
     hideHeader: true,
     headerBlur: false,
     hoverComments: true,
+    commentsBlur: true,
     commentsSide: "left",
   };
 
@@ -228,6 +231,7 @@
       "compact-sidebar": true,
       "hide-filter-chips": true,
       "player-blur": true,
+      "top-bar-blur": true,
       "fullscreen-transition": true,
       "thumbnail-hover": false,
       "hide-distractions": false,
@@ -493,6 +497,10 @@
 
     if (theater.hoverComments !== false) {
       paths.push(THEATER_PARTS.hoverComments);
+
+      if (theater.commentsBlur !== false) {
+        paths.push(THEATER_PARTS.commentsBlur);
+      }
 
       if (theater.commentsSide === "right") {
         paths.push(THEATER_PARTS.commentsRight);

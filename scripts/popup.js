@@ -2,6 +2,7 @@ const DEFAULT_THEATER = {
   hideHeader: true,
   headerBlur: false,
   hoverComments: true,
+  commentsBlur: true,
   commentsSide: "left",
 };
 
@@ -41,6 +42,13 @@ const THEATER_SUBSETTINGS = [
     title: "Hover comments",
     description: "Show comments in a slide-in panel when hovering the edge.",
     type: "toggle",
+  },
+  {
+    id: "commentsBlur",
+    title: "Glass comments panel",
+    description: "Frosted-glass background on the hover comments panel instead of solid.",
+    type: "toggle",
+    dependsOn: "hoverComments",
   },
   {
     id: "commentsSide",
@@ -167,6 +175,12 @@ const FEATURE_META = [
     defaultEnabled: false,
   },
   {
+    id: "top-bar-blur",
+    category: "navigation",
+    title: "Top bar blur",
+    description: "Frosted-glass top bar so the page shows through as you scroll.",
+  },
+  {
     id: "theater-mode",
     category: "player",
     title: "Theater mode",
@@ -184,7 +198,7 @@ const FEATURE_META = [
     id: "player-blur",
     category: "player",
     title: "Player blur",
-    description: "Frosted-glass blur on video player controls and menus.",
+    description: "Frosted-glass blur on player controls, menus, and the fullscreen title and actions.",
   },
   {
     id: "disable-ambient-mode",
@@ -197,7 +211,7 @@ const FEATURE_META = [
     id: "better-captions",
     category: "player",
     title: "Better captions",
-    description: "Use a compact frosted caption panel with clearer text.",
+    description: "Frosted background behind each caption line, with no extra box around it.",
     defaultEnabled: false,
   },
   {
