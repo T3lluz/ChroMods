@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ChroMods",
   "short_name": "ChroMods",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Chromium theming mods for websites — currently YouTube, GitHub, Google, DuckDuckGo, Gmail, Gemini, X, Twitch, and ChatGPT.",
   "icons": {
     "16": "icons/icon16.png",
