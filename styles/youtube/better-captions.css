@@ -1,14 +1,17 @@
-/* Better captions */
+/* Better captions — frosted background behind the text only, like YouTube's
+   own captions, instead of one padded box around the whole caption window. */
 .caption-window {
-  width: fit-content !important;
-  padding: 1em !important;
-  border-radius: 1em !important;
-  background: #0008 !important;
-  box-shadow: 0 0 20px #0008 !important;
-  backdrop-filter: blur(10px) brightness(70%) !important;
-  -webkit-backdrop-filter: blur(10px) brightness(70%) !important;
+  background: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 .ytp-caption-segment {
-  background: none !important;
+  display: inline-block !important;
+  padding: 0.1em 0.4em !important;
+  border-radius: 0.3em !important;
+  background: #0008 !important;
+  -webkit-backdrop-filter: blur(10px) brightness(70%) !important;
+  backdrop-filter: blur(10px) brightness(70%) !important;
 }

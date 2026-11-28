@@ -1,0 +1,25 @@
+/* Theater comments glass — frosted panel instead of solid. Loaded after
+   theater-hover-comments.css; the html[dark] / html:not([dark]) prefixes
+   out-rank its solid backgrounds in both themes. */
+html[dark] ytd-watch-flexy[theater]:not([fullscreen])
+  ytd-comments:is(:hover, :focus-within, .ytm-comments-interacting) {
+  -webkit-backdrop-filter: blur(24px) !important;
+  backdrop-filter: blur(24px) !important;
+  background: rgba(15, 15, 15, 0.6) !important;
+}
+
+html:not([dark]) ytd-watch-flexy[theater]:not([fullscreen])
+  ytd-comments:is(:hover, :focus-within, .ytm-comments-interacting) {
+  -webkit-backdrop-filter: blur(24px) !important;
+  backdrop-filter: blur(24px) !important;
+  background: rgba(255, 255, 255, 0.6) !important;
+}
+
+html[dark] ytd-watch-flexy[theater]:not([fullscreen]) ytd-comments
+  :is(#header, #contents, #sections, ytd-item-section-renderer, ytd-comment-thread-renderer,
+    ytd-commentbox, #footer, ytd-continuations, #message),
+html:not([dark]) ytd-watch-flexy[theater]:not([fullscreen]) ytd-comments
+  :is(#header, #contents, #sections, ytd-item-section-renderer, ytd-comment-thread-renderer,
+    ytd-commentbox, #footer, ytd-continuations, #message) {
+  background: transparent !important;
+}

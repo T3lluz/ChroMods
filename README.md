@@ -15,7 +15,7 @@ The popup detects the active tab and shows that site's mods first. Search the he
 
 | | Site | Mods | Hosts |
 | :---: | --- | ---: | --- |
-| <img src="docs/sites/youtube.svg" width="20" height="20" alt="" /> | [YouTube](#youtube) | 16 | youtube.com |
+| <img src="docs/sites/youtube.svg" width="20" height="20" alt="" /> | [YouTube](#youtube) | 17 | youtube.com |
 | <img src="docs/sites/ytmusic.svg" width="20" height="20" alt="" /> | [YouTube Music](#ytmusic) | 1 | music.youtube.com |
 | <img src="docs/sites/github.svg" width="20" height="20" alt="" /> | [GitHub](#github) | 11 | github.com |
 | <img src="docs/sites/google.svg" width="20" height="20" alt="" /> | [Google](#google) | 5 | google.com and country search TLDs |
@@ -40,11 +40,12 @@ The popup detects the active tab and shows that site's mods first. Search the he
 | **Compact sidebar** | Icon-only guide sidebar with a cleaner, minimal layout. | On |
 | **Hide side guide** | Completely remove YouTube's side navigation. | Off |
 | **Clean side guide** | Hide Studio, Sports, Settings, and footer links from the guide. | Off |
+| **Top bar blur** | Frosted-glass top bar so the page shows through as you scroll. | On |
 | **Theater mode** | Full-window theater view with configurable comments panel. | On |
 | **Fullscreen transition** | Scale the player up and down when entering or leaving fullscreen, like theater mode. | On |
-| **Player blur** | Frosted-glass blur on video player controls and menus. | On |
+| **Player blur** | Frosted-glass blur on player controls, menus, and the fullscreen title and actions. | On |
 | **Disable ambient mode** | Remove YouTube's cinematic ambient glow behind the player. | Off |
-| **Better captions** | Use a compact frosted caption panel with clearer text. | Off |
+| **Better captions** | Frosted background behind each caption line, with no extra box around it. | Off |
 | **YouTube TV** | Polish the large-screen YouTube TV player and overlays. | Off |
 | **Overlay live chat** | Float live chat at the right edge while in theater mode. | Off |
 | **Movable live chat** | Drag and resize live chat in theater mode. | Off |

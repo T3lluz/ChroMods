@@ -9,18 +9,26 @@
 .ytp-left-controls .ytp-live-badge,
 .ytp-left-controls .ytp-time-display.notranslate > span,
 .ytp-right-controls > .ytp-button {
-  -webkit-backdrop-filter: blur(5px) !important;
-  backdrop-filter: blur(5px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  backdrop-filter: blur(20px) !important;
   background-color: #0001 !important;
 }
 
 /* The current player ("delhi") groups the time and the right-hand buttons
-   into pills of its own, so the glass goes on the pill. */
+   into pills of its own, so the glass goes on the pill. Fullscreen adds the
+   quick actions (like, comments, share), the grid chevron and the title. */
 .ytp-delhi-modern .ytp-time-wrapper,
-.ytp-delhi-modern .ytp-right-controls {
-  -webkit-backdrop-filter: blur(5px) !important;
-  backdrop-filter: blur(5px) !important;
+.ytp-delhi-modern .ytp-right-controls,
+.ytp-delhi-modern yt-player-quick-action-buttons,
+.ytp-delhi-modern .ytp-fullscreen-grid-expand-button,
+.ytp-delhi-modern yt-player-overlay-video-details-renderer {
+  -webkit-backdrop-filter: blur(20px) !important;
+  backdrop-filter: blur(20px) !important;
   background-color: #0001 !important;
+}
+
+.ytp-delhi-modern yt-player-overlay-video-details-renderer {
+  padding: 0 12px !important;
 }
 
 .ytp-delhi-modern .ytp-left-controls .ytp-time-wrapper span,
@@ -32,7 +40,7 @@
 
 /* Menus. */
 .ytp-popup {
-  -webkit-backdrop-filter: blur(10px) !important;
-  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  backdrop-filter: blur(24px) !important;
   background-color: #0007 !important;
 }

@@ -9,6 +9,7 @@ const DEFAULT_SETTINGS = {
     "compact-sidebar": true,
     "hide-filter-chips": true,
     "player-blur": true,
+    "top-bar-blur": true,
     "fullscreen-transition": true,
     "thumbnail-hover": false,
     "hide-distractions": false,
@@ -79,6 +80,7 @@ const DEFAULT_SETTINGS = {
       hideHeader: true,
       headerBlur: false,
       hoverComments: true,
+      commentsBlur: true,
       commentsSide: "left",
     },
     feed: {
