@@ -5,7 +5,7 @@
   <h1>ChroMods</h1>
   <p>Chrome MV3 theming mods for YouTube, YouTube Music, GitHub, Google Search, Gmail, Gemini, DuckDuckGo, X, Twitch, and ChatGPT.<br/>Styles adapted from <a href="https://github.com/sameerasw/my-internet">my-internet</a>.</p>
   <p>
-    <img alt="Version" src="https://img.shields.io/badge/v1.5.1-111111?label=version" />
+    <img alt="Version" src="https://img.shields.io/badge/v1.6.0-111111?label=version" />
     <img alt="Manifest V3" src="https://img.shields.io/badge/MV3-4285F4?logo=googlechrome&logoColor=white" />
     <img alt="License" src="https://img.shields.io/badge/license-MIT-3a3a48" />
   </p>
