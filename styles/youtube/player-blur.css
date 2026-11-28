@@ -1,22 +1,36 @@
 /* yt-New player blur — frosted glass controls (Zen Internet / my-internet) */
+
+/* Every control gets its own glass circle or pill. */
 .ytp-left-controls .ytp-play-button,
 .ytp-left-controls .ytp-volume-area,
-.ytp-left-controls .ytp-time-display.notranslate > span,
 .ytp-left-controls .ytp-chapter-container > button,
 .ytp-left-controls .ytp-prev-button,
-.ytp-left-controls .ytp-next-button {
+.ytp-left-controls .ytp-next-button,
+.ytp-left-controls .ytp-live-badge,
+.ytp-left-controls .ytp-time-display.notranslate > span,
+.ytp-right-controls > .ytp-button {
   -webkit-backdrop-filter: blur(5px) !important;
   backdrop-filter: blur(5px) !important;
   background-color: #0001 !important;
 }
 
-.ytp-right-controls > .ytp-button,
-.ytp-time-wrapper .ytp-time-display > span {
+/* The current player ("delhi") groups the time and the right-hand buttons
+   into pills of its own, so the glass goes on the pill. */
+.ytp-delhi-modern .ytp-time-wrapper,
+.ytp-delhi-modern .ytp-right-controls {
   -webkit-backdrop-filter: blur(5px) !important;
   backdrop-filter: blur(5px) !important;
   background-color: #0001 !important;
 }
 
+.ytp-delhi-modern .ytp-left-controls .ytp-time-wrapper span,
+.ytp-delhi-modern .ytp-right-controls .ytp-button {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: transparent !important;
+}
+
+/* Menus. */
 .ytp-popup {
   -webkit-backdrop-filter: blur(10px) !important;
   backdrop-filter: blur(10px) !important;
