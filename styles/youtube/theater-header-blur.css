@@ -1,6 +1,6 @@
 /* The video must be directly behind the glass. YouTube alternates between
    a separate fixed layer and the masthead's own opaque background. */
-@scope (ytd-app:has(ytd-watch-flexy[theater]:not([hidden]):not([fullscreen]))) {
+@scope (html[chromods-theater][chromods-theater][chromods-theater] ytd-app) {
   html:not([dark]) :scope #frosted-glass,
   :scope #frosted-glass,
   #masthead-container ytd-masthead #background.ytd-masthead,

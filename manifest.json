@@ -122,6 +122,13 @@
   },
   "content_scripts": [
     {
+      "matches": ["*://*.youtube.com/*", "*://youtube.com/*"],
+      "exclude_matches": ["*://music.youtube.com/*"],
+      "js": ["scripts/observer-throttle.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
       "matches": ["http://*/*", "https://*/*"],
       "js": [
         "scripts/dark-chrome-guard.js",

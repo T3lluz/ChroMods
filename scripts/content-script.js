@@ -752,6 +752,119 @@
     if (!watchStateListeners.size) stopWatchStateObserver();
   }
 
+  /* Page state for the stylesheets.
+     `ytd-app:has(ytd-watch-flexy[theater])` and friends made Chromium re-check
+     the whole page on every DOM change. YouTube rewrites the seek tooltip on
+     each pointer move, so scrubbing restyled hundreds of elements per frame.
+     Mirror the few states the mods need onto <html> and match those instead.
+     Attribute observers run before the next paint, so nothing flashes. */
+  const PAGE_STATE_ATTRIBUTES = ["theater", "fullscreen", "hidden", "page-subtype"];
+  const SEARCH_ACTIVE_SELECTOR =
+    ".ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus";
+  let pageStateEnabled = false;
+  let pageStateObserver = null;
+  let pageManagerFinder = null;
+  let searchBoxObserver = null;
+  let observedSearchBox = null;
+
+  function setRootState(name, value) {
+    const root = document.documentElement;
+    const next = value === true ? "" : value;
+    if (!value) {
+      if (root.hasAttribute(name)) root.removeAttribute(name);
+    } else if (root.getAttribute(name) !== next) {
+      root.setAttribute(name, next);
+    }
+  }
+
+  function syncPageState() {
+    if (!pageStateEnabled) return;
+    const pages = document.getElementById("page-manager")?.children ?? [];
+    let theater = false;
+    let fullscreen = false;
+    let home = false;
+    for (const page of pages) {
+      const tag = page.tagName;
+      if (tag === "YTD-WATCH-FLEXY") {
+        const full = page.hasAttribute("fullscreen");
+        fullscreen ||= full;
+        theater ||= !full && page.hasAttribute("theater") && !page.hasAttribute("hidden");
+      } else if (tag === "YTD-BROWSE") {
+        home ||= page.getAttribute("page-subtype") === "home" && !page.hasAttribute("hidden");
+      }
+    }
+    setRootState("chromods-theater", theater);
+    setRootState("chromods-home", home);
+    setRootState("chromods-fullscreen", fullscreen && (document.fullscreenElement ? "native" : "window"));
+  }
+
+  // Leaving native fullscreen, YouTube drops [fullscreen] in the same event.
+  // Waiting for that skips a restyle of the whole page in between.
+  function onPageFullscreenChange() {
+    if (document.fullscreenElement) syncPageState();
+    else requestAnimationFrame(syncPageState);
+  }
+
+  function observePages(pageManager) {
+    pageStateObserver.observe(pageManager, { childList: true });
+    for (const page of pageManager.children) {
+      pageStateObserver.observe(page, { attributes: true, attributeFilter: PAGE_STATE_ATTRIBUTES });
+    }
+  }
+
+  function attachPageManager() {
+    const pageManager = document.getElementById("page-manager");
+    if (!pageManager) return false;
+    pageManagerFinder?.disconnect();
+    pageManagerFinder = null;
+    pageStateObserver = new MutationObserver((mutations) => {
+      if (mutations.some((mutation) => mutation.type === "childList")) observePages(pageManager);
+      syncPageState();
+    });
+    observePages(pageManager);
+    syncPageState();
+    return true;
+  }
+
+  function syncSearchState() {
+    if (!pageStateEnabled) return;
+    const searchBox = document.querySelector("yt-searchbox");
+    const inputBox = searchBox?.querySelector(".ytSearchboxComponentInputBox") ?? null;
+    if (inputBox !== observedSearchBox) {
+      searchBoxObserver?.disconnect();
+      observedSearchBox = inputBox;
+      if (inputBox) {
+        searchBoxObserver ??= new MutationObserver(syncSearchState);
+        searchBoxObserver.observe(inputBox, { attributes: true, attributeFilter: ["class"] });
+      }
+    }
+    setRootState("chromods-search", Boolean(searchBox?.querySelector(SEARCH_ACTIVE_SELECTOR)));
+  }
+
+  function setPageStateEnabled(enabled) {
+    if (enabled === pageStateEnabled) return;
+    pageStateEnabled = enabled;
+    const method = enabled ? "addEventListener" : "removeEventListener";
+    document[method]("focus", syncSearchState, true);
+    document[method]("blur", syncSearchState, true);
+    document[method]("fullscreenchange", onPageFullscreenChange, true);
+
+    if (enabled) {
+      syncSearchState();
+      if (!attachPageManager()) {
+        pageManagerFinder = new MutationObserver(attachPageManager);
+        pageManagerFinder.observe(document.documentElement, { childList: true, subtree: true });
+      }
+      return;
+    }
+
+    pageManagerFinder?.disconnect();
+    pageStateObserver?.disconnect();
+    searchBoxObserver?.disconnect();
+    pageManagerFinder = pageStateObserver = observedSearchBox = null;
+    for (const name of ["search", "theater", "home", "fullscreen"]) setRootState(`chromods-${name}`, false);
+  }
+
   let theaterLayoutSyncEnabled = false;
   let theaterLayoutTarget = null;
   let theaterLayoutState = false;
@@ -2925,6 +3038,7 @@
       this.animatingPlayer = player;
       this.animatingTarget = target;
       player.classList.toggle("ytm-fs-exiting", Boolean(exiting));
+      setRootState("chromods-fs-exiting", Boolean(exiting));
       player.classList.add("ytm-fs-animating");
       if (target !== player) target.classList.add(FULLSCREEN_SCALE_CLASS);
 
@@ -2974,6 +3088,7 @@
       }
       if (!player) return;
       player.classList.remove("ytm-fs-animating", "ytm-fs-exiting");
+      setRootState("chromods-fs-exiting", false);
       this.fromRectDirty = true;
     }
 
@@ -3917,6 +4032,8 @@
     const siteId = CURRENT_SITE_ID;
     const siteEnabled = isCurrentSiteEnabled(merged, siteId);
     const plan = collectSiteCssPlan(siteId, merged);
+
+    if (siteId === "youtube") setPageStateEnabled(Boolean(plan.key));
 
     if (!plan.key) {
       if (lastAppliedCssKey !== "") {

@@ -286,6 +286,8 @@ async function run() {
     await theaterFixture.addStyleTag({
       path: path.join(extensionPath, "styles", "youtube", "theater-base.css"),
     });
+    // The content script keeps this on <html>; the fixture only loads the stylesheet.
+    await theaterFixture.evaluate(() => document.documentElement.setAttribute("chromods-theater", ""));
 
     const theaterBounds = await theaterFixture.evaluate(() => {
       const pageManager = document.querySelector("#page-manager");
@@ -314,6 +316,7 @@ async function run() {
 
     const exitBounds = await theaterFixture.evaluate(() => {
       document.querySelector("ytd-watch-flexy").removeAttribute("theater");
+      document.documentElement.removeAttribute("chromods-theater");
       const player = document.querySelector("#movie_player").getBoundingClientRect();
       const controls = document.querySelector(".ytp-chrome-bottom").getBoundingClientRect();
       return { playerRight: player.right, controlsRight: controls.right };
@@ -345,7 +348,7 @@ async function run() {
     assert.ok(cssContent.length > 500, "Content script should inject combined CSS on YouTube");
     assert.match(cssContent, /Immersive search|Compact feed|mini guide/i);
     assert.match(cssContent, /#voice-search-button/);
-    assert.match(cssContent, /#content:has\(\.ytSearchboxComponentInputBoxHasFocus, input\.ytSearchboxComponentInput:focus\) #page-manager/);
+    assert.match(cssContent, /html\[chromods-search\]\[chromods-search\] #content #page-manager/);
     assert.match(cssContent, /filter:\s*blur\(20px\)/);
     assert.doesNotMatch(cssContent, /Theater hover comments/i);
 

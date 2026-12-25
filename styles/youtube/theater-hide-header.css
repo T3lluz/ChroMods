@@ -1,23 +1,23 @@
 /* Leave a narrow hit target along the top without covering the player's
    controls with an invisible padded box. Translate avoids layout per frame. */
 @media (hover: hover) {
-  body:has(ytd-watch-flexy[theater]:not([hidden]):not([fullscreen]))
-    #masthead-container:not(:has(.ytSearchboxComponentInputBoxHasFocus)) {
+  html[chromods-theater][chromods-theater][chromods-theater]:not([chromods-search]) body
+    #masthead-container {
     top: 0 !important;
     translate: 0 calc(-100% + 16px) !important;
     opacity: 0 !important;
     transition: translate var(--chromods-slide, 180ms) ease-out, opacity var(--chromods-fade, 120ms) ease-out !important;
   }
 
-  body:has(ytd-watch-flexy[theater]:not([hidden]):not([fullscreen]))
-    #masthead-container:not(:hover, :focus-within):not(:has(.ytSearchboxComponentInputBoxHasFocus)) {
+  html[chromods-theater][chromods-theater][chromods-theater]:not([chromods-search]) body
+    #masthead-container:not(:hover, :focus-within) {
     backdrop-filter: none !important;
     transition: translate var(--chromods-slide, 180ms) ease-out, opacity var(--chromods-fade, 120ms) ease-out,
       backdrop-filter 0s linear var(--chromods-fade, 120ms) !important;
   }
 
-  body:has(ytd-watch-flexy[theater]:not([hidden]):not([fullscreen]))
-    #masthead-container:not(:has(.ytSearchboxComponentInputBoxHasFocus)):is(:hover, :focus-within) {
+  html[chromods-theater][chromods-theater][chromods-theater]:not([chromods-search]) body
+    #masthead-container:is(:hover, :focus-within) {
     opacity: 1 !important;
     translate: none !important;
   }

@@ -45,11 +45,11 @@
 
 /* The normal watch page clips its rounded player. Release the clip only
    during exit so the shrinking frame can cover the masthead and sidebar. */
-ytd-player:has(.ytm-fs-exiting) {
+html[chromods-fs-exiting] ytd-player {
   overflow: visible !important;
 }
 
 /* YouTube positions the normal player inside multiple stacking contexts. */
-ytd-watch-flexy :is(#player, #player-container-inner, #player-container, #player-full-bleed-container, #full-bleed-container):has(.ytm-fs-exiting) {
+html[chromods-fs-exiting] ytd-watch-flexy :is(#player, #player-container-inner, #player-container, #player-full-bleed-container, #full-bleed-container) {
   z-index: 2147483645 !important;
 }

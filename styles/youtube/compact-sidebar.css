@@ -2,16 +2,16 @@
 
 /* Docked expanded guide only. Watch pages use the mini guide, and
    fullscreen must never keep an 80px page offset. */
-ytd-app[guide-persistent-and-visible]:not([mini-guide-visible]):not(:has(ytd-watch-flexy[fullscreen])) {
+html:not([chromods-fullscreen]) ytd-app[guide-persistent-and-visible]:not([mini-guide-visible]) {
   --ytd-persistent-guide-width: 80px !important;
   --app-drawer-width: 80px !important;
 }
 
-ytd-app[guide-persistent-and-visible]:not([mini-guide-visible]):not(:has(ytd-watch-flexy[fullscreen])) #page-manager {
+html:not([chromods-fullscreen]) ytd-app[guide-persistent-and-visible]:not([mini-guide-visible]) #page-manager {
   margin-left: 80px !important;
 }
 
-@scope (ytd-app[guide-persistent-and-visible]:not([mini-guide-visible]):not(:has(ytd-watch-flexy[fullscreen])) tp-yt-app-drawer) {
+@scope (html:not([chromods-fullscreen]) ytd-app[guide-persistent-and-visible]:not([mini-guide-visible]) tp-yt-app-drawer) {
   #endpoint.ytd-guide-entry-renderer yt-formatted-string,
   h3.ytd-guide-section-renderer,
   #newness-dot,
@@ -80,7 +80,7 @@ ytd-app[guide-persistent-and-visible]:not([mini-guide-visible]):not(:has(ytd-wat
   }
 }
 
-@scope (ytd-app[guide-persistent-and-visible]:not([mini-guide-visible]):not(:has(ytd-watch-flexy[fullscreen]))) {
+@scope (html:not([chromods-fullscreen]) ytd-app[guide-persistent-and-visible]:not([mini-guide-visible])) {
   tp-yt-paper-tabs {
     margin: auto 0 !important;
   }

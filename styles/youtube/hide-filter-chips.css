@@ -45,7 +45,7 @@ ytd-browse[page-subtype="home"],
   --ytd-rich-grid-chip-bar-height: 0px !important;
 }
 
-ytd-app:has(ytd-browse[page-subtype="home"]:not([hidden])) #frosted-glass.with-chipbar {
+html[chromods-home][chromods-home] ytd-app #frosted-glass.with-chipbar {
   height: var(--ytd-toolbar-height) !important;
   min-height: 0 !important;
 }

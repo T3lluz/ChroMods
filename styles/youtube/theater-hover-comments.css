@@ -11,7 +11,7 @@ ytd-watch-flexy[theater]:not([fullscreen]) #columns #secondary {
 
 /* The guide drawer keeps a 20px edge-swipe hit target pinned to the left of the
    viewport. It wins hit testing over the panel and eats the hover zone. */
-ytd-app:has(ytd-watch-flexy[theater]:not([fullscreen]))
+html[chromods-theater][chromods-theater][chromods-theater] ytd-app
   tp-yt-app-drawer
   > #contentContainer:not([opened])::after {
   display: none !important;

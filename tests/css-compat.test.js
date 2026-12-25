@@ -181,7 +181,7 @@ test("immersive search hides voice search and blurs page content on focus", () =
   const css = read(style("youtube", "immersive-search.css"));
   assert.match(css, /#voice-search-button/);
   assert.match(css, /ytSearchboxComponentVoiceSearchButton/);
-  assert.match(css, /#content:has\(\.ytSearchboxComponentInputBoxHasFocus, input\.ytSearchboxComponentInput:focus\) #page-manager/);
+  assert.match(css, /html\[chromods-search\]\[chromods-search\] #content #page-manager/);
   assert.match(css, /filter:\s*blur\(20px\)/);
   assert.match(css, /justify-content:\s*center/);
   assert.match(css, /top:\s*-30vh/);
@@ -197,12 +197,30 @@ test("immersive search hides voice search and blurs page content on focus", () =
   assert.doesNotMatch(css, /100vw/);
 });
 
+/* A :has() on the page root is re-checked on every DOM change. YouTube rewrites
+   the seek tooltip per pointer move, which made scrubbing restyle the page. */
+test("default YouTube mods never hang :has() on the page root", () => {
+  const files = [
+    "immersive-search", "compact-sidebar", "hide-filter-chips", "player-blur", "top-bar-blur",
+    "fullscreen-transition", "theater-base", "theater-hide-header", "theater-header-blur",
+    "theater-hover-comments", "feed-layout-compact", "feed-layout-grid",
+  ];
+  for (const file of files) {
+    const css = read(style("youtube", `${file}.css`)).replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.doesNotMatch(css, /:has\(/, file);
+  }
+  const js = read("scripts/content-script.js");
+  for (const name of ["search", "theater", "home", "fullscreen", "fs-exiting"]) {
+    assert.ok(js.includes(`chromods-${name}`), name);
+  }
+});
+
 test("theater hide header stays out of fullscreen", () => {
   const css = read(style("youtube", "theater-hide-header.css"));
   assert.match(css, /translate: 0 calc\(-100% \+ 16px\)/);
   assert.doesNotMatch(css, /transition:.*top /);
   assert.match(css, /focus-within/);
-  assert.match(css, /\[theater\]:not\(\[hidden\]\):not\(\[fullscreen\]\)/);
+  assert.match(css, /html\[chromods-theater\]/);
 });
 
 test("theater layout follows zen view height and resets control bounds on exit", () => {
@@ -213,7 +231,7 @@ test("theater layout follows zen view height and resets control bounds on exit",
   assert.match(css, /margin:\s*0/);
   assert.match(css, /ytd-watch-flexy:not\(\[theater\]\):not\(\[fullscreen\]\) \.ytp-chrome-bottom/);
   assert.match(css, /width:\s*calc\(100% - 24px\)/);
-  assert.match(css, /ytd-app:has\(ytd-watch-flexy\[fullscreen\]\) #page-manager/);
+  assert.match(css, /html\[chromods-fullscreen\] ytd-app #page-manager/);
   assert.match(css, /ytd-mini-guide-renderer/);
   assert.doesNotMatch(css, /ytd-masthead\[theater/);
   assert.doesNotMatch(css, /#player-full-bleed-container/);
@@ -236,7 +254,7 @@ test("fullscreen transition scales with FLIP classes and hides player chrome", (
   assert.match(css, /ytm-fs-exiting/);
   assert.match(css, /\.ytp-chrome-bottom/);
   assert.match(read("scripts/content-script.js"), /prefersReducedMotion\(\) \|\| document.hidden/);
-  assert.match(css, /ytd-player:has\(\.ytm-fs-exiting\)/);
+  assert.match(css, /html\[chromods-fs-exiting\] ytd-player/);
   assert.doesNotMatch(css, /transition:\s*all/);
   assert.doesNotMatch(css, /\bscale:/);
   assert.doesNotMatch(css, /@-moz-document/);
@@ -392,7 +410,7 @@ test("compact sidebar never reserves rail space in fullscreen", () => {
   const css = read(style("youtube", "compact-sidebar.css"));
   assert.match(css, /guide-persistent-and-visible/);
   assert.match(css, /margin-left:\s*80px/);
-  assert.match(css, /ytd-watch-flexy\[fullscreen\]/);
+  assert.match(css, /html:not\(\[chromods-fullscreen\]\) ytd-app/);
   assert.doesNotMatch(css, /body:not\(:has\(\[mini-guide-visible/);
   assert.doesNotMatch(css, /YouTube Studio/);
 });

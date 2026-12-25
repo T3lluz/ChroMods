@@ -47,6 +47,7 @@ In **zeninternet**, YouTube-specific JS (not CSS) lives in `content-script.js` �
    - Drop `@-moz-document` and Firefox-only `scrollbar-width`.
    - Prefer `ytd-watch-flexy[theater]` / `[fullscreen]` over Zen's `[data-title-no-tooltip="…"]` button-title selectors.
    - Use `html[dark]` instead of `prefers-color-scheme` when YouTube already exposes a dark attribute.
+   - Never put `:has()` on `html`, `body`, `ytd-app` or `#content` on YouTube. Chromium re-checks it on every DOM change, and the seek tooltip changes on every pointer move. Match the `chromods-theater`, `-fullscreen`, `-home`, `-search` and `-fs-exiting` attributes that `scripts/content-script.js` keeps on `<html>`.
    - Skip Zen **page/browser transparency** (`yt-Transparency`, transparent video/header backgrounds). Chromium cannot expose the browser chrome backdrop; this project already excludes that on purpose. Drop only transparent page-background *rules*. If a `/* …transparency */` block also has layout, radius, or hide-element CSS, keep those (flatten nested `&` selectors).
 4. Wire the feature:
    - `styles/<site>/<id>.css`
