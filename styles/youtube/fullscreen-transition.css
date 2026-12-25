@@ -11,13 +11,10 @@
 .html5-video-player.ytm-fs-animating {
   transform-origin: 0 0 !important;
   pointer-events: none !important;
-  will-change: transform;
 }
 
 .html5-video-player.ytm-fs-animating .ytm-fs-scaling {
   transform-origin: 0 0 !important;
-  will-change: transform;
-  backface-visibility: hidden;
 }
 
 .html5-video-player.ytm-fs-animating.ytm-fs-exiting {
@@ -26,6 +23,9 @@
 
 .html5-video-player.ytm-fs-animating .ytp-chrome-bottom,
 .html5-video-player.ytm-fs-animating .ytp-chrome-top,
+.html5-video-player.ytm-fs-animating yt-player-quick-action-buttons,
+.html5-video-player.ytm-fs-animating .ytp-fullscreen-grid-expand-button,
+.html5-video-player.ytm-fs-animating yt-player-overlay-video-details-renderer,
 .html5-video-player.ytm-fs-animating .ytp-gradient-bottom,
 .html5-video-player.ytm-fs-animating .ytp-gradient-top,
 .html5-video-player.ytm-fs-animating .ytp-cards-teaser,
@@ -39,9 +39,17 @@
   transition: none !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .html5-video-player.ytm-fs-animating,
-  .html5-video-player.ytm-fs-animating .ytm-fs-scaling {
-    will-change: auto;
-  }
+.html5-video-player.ytm-fs-animating :is(.caption-window, .ytp-popup) {
+  backdrop-filter: none !important;
+}
+
+/* The normal watch page clips its rounded player. Release the clip only
+   during exit so the shrinking frame can cover the masthead and sidebar. */
+ytd-player:has(.ytm-fs-exiting) {
+  overflow: visible !important;
+}
+
+/* YouTube positions the normal player inside multiple stacking contexts. */
+ytd-watch-flexy :is(#player, #player-container-inner, #player-container, #player-full-bleed-container, #full-bleed-container):has(.ytm-fs-exiting) {
+  z-index: 2147483645 !important;
 }

@@ -1,7 +1,20 @@
-/* Theater header blur — frosted glass masthead (matches player-blur controls) */
-body:has(ytd-watch-flexy[theater]:not([hidden]):not([fullscreen])) #masthead-container #background.ytd-masthead,
-body:has(ytd-watch-flexy[theater]:not([hidden]):not([fullscreen])) ytd-masthead #background.ytd-masthead {
-  -webkit-backdrop-filter: blur(5px) !important;
-  backdrop-filter: blur(5px) !important;
-  background-color: #0001 !important;
+/* The video must be directly behind the glass. YouTube alternates between
+   a separate fixed layer and the masthead's own opaque background. */
+@scope (ytd-app:has(ytd-watch-flexy[theater]:not([hidden]):not([fullscreen]))) {
+  html:not([dark]) :scope #frosted-glass,
+  :scope #frosted-glass,
+  #masthead-container ytd-masthead #background.ytd-masthead,
+  #masthead-container ytd-masthead {
+    background: transparent !important;
+    backdrop-filter: none !important;
+  }
+
+  #masthead-container {
+    background: rgba(15, 15, 15, 0.55) !important;
+    backdrop-filter: blur(10px) !important;
+  }
+
+  :scope:where(html:not([dark]) *) #masthead-container {
+    background: rgba(255, 255, 255, 0.55) !important;
+  }
 }

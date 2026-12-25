@@ -1,10 +1,12 @@
 /* google-hover — hide the filter chip row until hover */
-.rfiSsc {
-  opacity: 0 !important;
-  transition: opacity 0.3s ease-in-out !important;
-}
+@media (hover: hover) {
+  .rfiSsc {
+    opacity: 0 !important;
+    transition: opacity 0.3s ease-in-out !important;
+  }
 
-.rfiSsc:hover,
-.rfiSsc:focus-within {
-  opacity: 1 !important;
+  .rfiSsc:hover,
+  .rfiSsc:focus-within {
+    opacity: 1 !important;
+  }
 }

@@ -123,16 +123,8 @@
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["scripts/dark-proxy.js"],
-      "run_at": "document_start",
-      "all_frames": true,
-      "world": "MAIN"
-    },
-    {
-      "matches": ["http://*/*", "https://*/*"],
       "js": [
         "scripts/dark-chrome-guard.js",
-        "scripts/vendor/darkreader.js",
         "scripts/dark-sites.js",
         "scripts/dark-mode.js",
         "scripts/sites.js",
@@ -224,7 +216,7 @@
         "*://*.chatgpt.com/*",
         "*://chatgpt.com/*"
       ],
-      "js": ["scripts/sites.js", "scripts/content-script.js"],
+      "js": ["scripts/content-script.js"],
       "run_at": "document_start",
       "all_frames": false
     }

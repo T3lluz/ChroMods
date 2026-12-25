@@ -1,4 +1,8 @@
 /* yt-Compact feed — Reduce spacing, show menu on hover, inline details */
+ytd-rich-grid-renderer {
+  --chromods-row-gap: 15px;
+}
+
 ytd-rich-grid-renderer ytd-rich-item-renderer #metadata.ytd-video-meta-block {
   flex-direction: row !important;
 }
@@ -18,6 +22,12 @@ ytd-rich-grid-renderer ytd-rich-grid-media ytd-menu-renderer #button {
   transition: opacity 0.3s ease-in-out !important;
 }
 
-ytd-rich-grid-renderer ytd-rich-grid-media:hover ytd-menu-renderer #button {
+ytd-rich-grid-renderer ytd-rich-grid-media:is(:hover, :focus-within) ytd-menu-renderer #button {
   opacity: 1 !important;
+}
+
+@media (hover: none) {
+  ytd-rich-grid-renderer ytd-rich-grid-media ytd-menu-renderer #button {
+    opacity: 1 !important;
+  }
 }

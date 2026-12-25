@@ -1,6 +1,4 @@
-/* gmail-hidden — hide leftover promo chrome and the thread extras column */
-div.apa.nH.oy8Mbf,
-.nH.adC,
-.adC {
+/* gmail-hidden — hide leftover promo chrome */
+div.apa.nH.oy8Mbf {
   display: none !important;
 }

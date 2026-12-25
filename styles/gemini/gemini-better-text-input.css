@@ -1,8 +1,7 @@
 /* gemini-better text input — drop the composer border and use a matching fill */
 input-area-v2,
 .input-area-container input-area-v2,
-input-container input-area-v2,
-.input-area-container {
+input-container input-area-v2 {
   border: 0 !important;
   background: var(
     --bard-color-new-conversation-button,

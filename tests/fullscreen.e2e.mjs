@@ -30,8 +30,14 @@ const WATCH_FIXTURE = `<!DOCTYPE html>
 <style>
   html, body { margin: 0; background: #0f0f0f; }
   ytd-app, #page-manager, ytd-watch-flexy, #columns, #primary { display: block; }
-  #player-full-bleed-container, #full-bleed-container { display: block; position: relative; }
+  #player-full-bleed-container, #full-bleed-container { display: block; position: relative; z-index: 0; }
   #full-bleed-container { width: ${PLAYER_WIDTH}px; height: ${PLAYER_HEIGHT}px; margin: 24px auto; }
+  #masthead-container { position:fixed; z-index:2020; top:0; width:100%; height:56px; background:#aaa }
+  #related { position:absolute; z-index:1; top:110px; right:0; width:160px; height:400px; background:#abc }
+  #player { position:relative; z-index:0; height:100% }
+  ytd-player { display:block; height:100%; overflow:hidden; border-radius:12px }
+  /* Allow hit testing through the player's input guard. */
+  video { pointer-events:auto }
   #movie_player { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; }
   .html5-video-container { position: relative; width: 100%; height: 0; overflow: visible; }
   video.html5-main-video { position: absolute; left: 0; top: 0; background: #1b3a5c; }
@@ -40,15 +46,16 @@ const WATCH_FIXTURE = `<!DOCTYPE html>
 </style></head>
 <body>
   <button id="enter-fullscreen">fullscreen</button>
-  <ytd-app><div id="page-manager"><ytd-watch-flexy><div id="columns"><div id="primary">
+  <ytd-app><div id="masthead-container"></div><div id="page-manager"><ytd-watch-flexy><div id="columns"><div id="primary">
     <div id="player-full-bleed-container"><div id="full-bleed-container">
-      <div id="movie_player" class="html5-video-player">
+      <div id="player"><ytd-player><div id="movie_player" class="html5-video-player" style="margin-left:0;max-height:100%">
         <div class="html5-video-container">
           <video class="video-stream html5-main-video" style="width: ${PLAYER_WIDTH}px; height: ${PLAYER_HEIGHT}px"></video>
         </div>
         <div class="ytp-chrome-bottom"></div>
       </div>
-    </div></div>
+    </ytd-player></div></div></div>
+    <div id="related"></div>
   </div></div></ytd-watch-flexy></div></ytd-app>
   <script>
     const player = document.getElementById("movie_player");
@@ -60,9 +67,13 @@ const WATCH_FIXTURE = `<!DOCTYPE html>
     /* The player resizes its video element around a fullscreen switch, so the
        fixture does too — otherwise the scaled rect means nothing. */
     document.addEventListener("fullscreenchange", () => {
-      const box = player.getBoundingClientRect();
-      video.style.width = Math.round(box.width) + "px";
-      video.style.height = Math.round(box.height) + "px";
+      const resize = () => {
+        const box = player.getBoundingClientRect();
+        video.style.width = Math.round(box.width) + "px";
+        video.style.height = Math.round(box.height) + "px";
+      };
+      if (window.delayedResize) requestAnimationFrame(resize);
+      else resize();
     });
     /* Samples every frame: the animation is a few hundred ms, so polling from
        the test runner would miss it. */
@@ -72,6 +83,8 @@ const WATCH_FIXTURE = `<!DOCTYPE html>
       const tick = () => {
         const playerTransform = getComputedStyle(player).transform;
         samples.push({
+          coversHeader: document.elementFromPoint(500, 42) === video,
+          coversRelated: document.elementFromPoint(1160, 250) === video,
           animating: player.classList.contains("ytm-fs-animating"),
           scalingInner: inner.classList.contains("ytm-fs-scaling"),
           transform: playerTransform === "none" ? getComputedStyle(inner).transform : playerTransform,
@@ -109,8 +122,9 @@ function describe(samples) {
 
 async function launch() {
   const context = await chromium.launchPersistentContext(userDataDir, {
-    headless: false,
-    viewport: null,
+    channel: "chromium",
+    headless: true,
+    viewport: { width: 1280, height: 900 },
     args: [
       `--disable-extensions-except=${extensionPath}`,
       `--load-extension=${extensionPath}`,
@@ -194,13 +208,15 @@ async function run() {
     await page.screenshot({ path: path.join(screenshotDir, "youtube-fullscreen-entered.png") });
     results.push("entering fullscreen scales the inner video box up");
 
-    const exit = describe(
-      await page.evaluate(async () => {
-        const samples = window.__samplePlayer(900);
-        await document.exitFullscreen();
-        return samples;
-      })
-    );
+    const exitFrames = await page.evaluate(async () => {
+      const samples = window.__samplePlayer(900);
+      await document.exitFullscreen();
+      return samples;
+    });
+    const exit = describe(exitFrames);
+    assert.ok(exitFrames.some(f => f.animating && f.coversHeader && f.coversRelated),
+      "Video must cover the masthead and related thumbnails during exit");
+    assert.equal(await page.locator("ytd-player").evaluate(el => getComputedStyle(el).overflow), "hidden");
 
     assert.ok(exit.animatingFrames > 3, `Exiting should animate, got ${JSON.stringify(exit)}`);
     assert.ok(
@@ -218,7 +234,32 @@ async function run() {
     }));
     assert.doesNotMatch(leftovers.style, /position:\s*fixed/, `Player stayed pinned: ${leftovers.style}`);
     assert.doesNotMatch(leftovers.classes, /ytm-fs-/, `Player kept a transition class: ${leftovers.classes}`);
-    results.push("the player is left with no pinned styles or transition classes");
+    assert.match(leftovers.style, /max-height:\s*100%/);
+    assert.match(leftovers.style, /margin-left:\s*0/);
+    assert.equal(exit.settled.videoWidth, PLAYER_WIDTH, "Site should size the video before exit scales it");
+    results.push("exit preserves the site's inline styles and video size");
+
+    await page.evaluate(() => {
+      window.delayedResize = true;
+      return document.getElementById("movie_player").requestFullscreen();
+    });
+    await page.waitForSelector(".ytm-fs-animating");
+    await page.evaluate(() => document.exitFullscreen());
+    await page.waitForTimeout(450);
+    assert.equal(await page.locator(".ytm-fs-animating, .ytm-fs-scaling, .ytm-fs-exiting").count(), 0);
+    assert.equal(await page.locator("video").evaluate(el => el.getBoundingClientRect().width), PLAYER_WIDTH);
+    results.push("rapid reversal cleans up both animations");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const reduced = await page.evaluate(async () => {
+      const frames = window.__samplePlayer(450);
+      await document.getElementById("movie_player").requestFullscreen();
+      await new Promise(r => setTimeout(r, 160));
+      await document.exitFullscreen();
+      return frames;
+    });
+    assert.ok(reduced.some(f => f.fullscreen) && reduced.every(f => !f.animating));
+    results.push("reduced motion uses native fullscreen");
 
     assert.deepEqual(pageErrors, [], "The fixture page should raise no JS errors");
     await page.close();

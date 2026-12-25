@@ -7,12 +7,12 @@ ytd-watch-flexy[theater]:not([fullscreen]) #chat:not(.ytm-movable-chat) {
   width: min(400px, 36vw) !important;
   height: min(800px, 82vh) !important;
   margin: 0 !important;
-  opacity: 0.82;
+  opacity: 0.8;
   transform: translateY(-50%) !important;
   transition: opacity 0.2s ease !important;
 }
 
-ytd-watch-flexy[theater]:not([fullscreen]) #chat:not(.ytm-movable-chat):hover {
+ytd-watch-flexy[theater]:not([fullscreen]) #chat:not(.ytm-movable-chat):is(:hover, :focus-within) {
   opacity: 1;
 }
 

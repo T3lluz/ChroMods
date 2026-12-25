@@ -11,19 +11,19 @@
   </p>
 </div>
 
-The popup detects the active tab and shows that site's mods first. Search the header to jump to a site or mod. A moon/sun toggle can force dark mode on **any website** (Dark Reader engine), with per-site brightness, contrast, sepia, and grayscale in Settings. Sites that already ship a native dark theme are left alone by default. Keyboard shortcuts live in the same settings panel. Unsupported sites get a compact tag and a **Request styling** action that opens a GitHub issue (or an existing one) on this repo.
+The popup detects the active tab and shows that site's mods first. Search the header to jump to a site or mod. A moon/sun toggle can force dark mode on **any website** (Dark Reader engine), with per-site brightness, contrast, sepia, and grayscale in Settings. ChroMods loads Dark Reader only when a site needs it. By default it skips pages that already use a native dark theme. Keyboard shortcuts live in the same settings panel. Unsupported sites get a compact tag and a **Request styling** action that opens a GitHub issue (or an existing one) on this repo.
 
 | | Site | Mods | Hosts |
 | :---: | --- | ---: | --- |
-| <img src="docs/sites/youtube.svg" width="20" height="20" alt="" /> | [YouTube](#youtube) | 17 | youtube.com |
-| <img src="docs/sites/ytmusic.svg" width="20" height="20" alt="" /> | [YouTube Music](#ytmusic) | 1 | music.youtube.com |
+| <img src="docs/sites/youtube.svg" width="20" height="20" alt="" /> | [YouTube](#youtube) | 18 | youtube.com |
+| <img src="docs/sites/ytmusic.svg" width="20" height="20" alt="" /> | [YouTube Music](#ytmusic) | 5 | music.youtube.com |
 | <img src="docs/sites/github.svg" width="20" height="20" alt="" /> | [GitHub](#github) | 11 | github.com |
 | <img src="docs/sites/google.svg" width="20" height="20" alt="" /> | [Google](#google) | 5 | google.com and country search TLDs |
 | <img src="docs/sites/gmail.svg" width="20" height="20" alt="" /> | [Gmail](#gmail) | 6 | mail.google.com |
 | <img src="docs/sites/gemini.svg" width="20" height="20" alt="" /> | [Gemini](#gemini) | 4 | gemini.google.com |
 | <img src="docs/sites/duckduckgo.svg" width="20" height="20" alt="" /> | [DuckDuckGo](#duckduckgo) | 9 | duckduckgo.com |
 | <img src="docs/sites/x.svg" width="20" height="20" alt="" /> | [X](#x) | 4 | x.com, twitter.com |
-| <img src="docs/sites/twitch.svg" width="20" height="20" alt="" /> | [Twitch](#twitch) | 2 | twitch.tv |
+| <img src="docs/sites/twitch.svg" width="20" height="20" alt="" /> | [Twitch](#twitch) | 3 | twitch.tv |
 | <img src="docs/sites/chatgpt.svg" width="20" height="20" alt="" /> | [ChatGPT](#chatgpt) | 12 | chatgpt.com |
 
 ## Features
@@ -34,10 +34,11 @@ The popup detects the active tab and shows that site's mods first. Search the he
 |-----|--------------|---------|
 | **Immersive search** | Smooth blur and zoom effect when focusing the search bar. | On |
 | **Feed layout fix** | Denser home feed that follows the feed width, or a fixed column count. | On |
+| **New to you first** | Move the last home filter, usually New to you, next to All. | Off |
 | **Hide filter chips** | Remove the category chip bar and header row on the home feed. | On |
 | **Thumbnail hover** | Enlarge inline video previews after hovering a thumbnail. | Off |
 | **Hide distractions** | Remove Shorts shelves, merch shelves, and legacy annotations. | Off |
-| **Compact sidebar** | Icon-only guide sidebar with a cleaner, minimal layout. | On |
+| **Compact sidebar** | Show icons and channel avatars in rounded guide buttons. | On |
 | **Hide side guide** | Completely remove YouTube's side navigation. | Off |
 | **Clean side guide** | Hide Studio, Sports, Settings, and footer links from the guide. | Off |
 | **Top bar blur** | Frosted-glass top bar so the page shows through as you scroll. | On |
@@ -45,7 +46,7 @@ The popup detects the active tab and shows that site's mods first. Search the he
 | **Fullscreen transition** | Scale the player up and down when entering or leaving fullscreen, like theater mode. | On |
 | **Player blur** | Frosted-glass blur on player controls, menus, and the fullscreen title and actions. | On |
 | **Disable ambient mode** | Remove YouTube's cinematic ambient glow behind the player. | Off |
-| **Better captions** | Frosted background behind each caption line, with no extra box around it. | Off |
+| **Better captions** | Frost the caption window behind the subtitles. | Off |
 | **YouTube TV** | Polish the large-screen YouTube TV player and overlays. | Off |
 | **Overlay live chat** | Float live chat at the right edge while in theater mode. | Off |
 | **Movable live chat** | Drag and resize live chat in theater mode. | Off |
@@ -54,6 +55,10 @@ The popup detects the active tab and shows that site's mods first. Search the he
 
 | Mod | What it does | Default |
 |-----|--------------|---------|
+| **Hover navigation** | Reveal the guide, top bar and filter chips on hover or keyboard focus. | Off |
+| **Centered player** | Center the artwork on wide screens. Hover the right edge to open the queue. | Off |
+| **Floating player bar** | Round the player bar and center playback controls on wide screens. | Off |
+| **Rounded player** | Round the artwork and float the mini player when the sticky queue is off. | Off |
 | **Sticky queue** | Dock Up next on the right so the queue stays visible while you browse playlists. Drag its edge to resize, or collapse it out of the way. | On |
 
 ### <img src="docs/sites/github.svg" width="22" height="22" alt="" /> GitHub
@@ -67,7 +72,7 @@ The popup detects the active tab and shows that site's mods first. Search the he
 | **Hide footer** | Hide GitHub's page footer. | On |
 | **Hide toolbar separator** | Remove the divider in the header actions toolbar. | On |
 | **Glass effect** | Frosted-glass look on buttons, comments, editors, and cards. | On |
-| **Softer borders** | Drop table borders and round file, tab, and header edges. | On |
+| **Softer borders** | Soften file tables, editors, tabs and headers. | On |
 | **Remove button borders** | Strip borders from secondary buttons, inputs, and the branch bar. | On |
 | **Timeline badges** | Give issue and pull-request timeline icons a clearer glass background. | On |
 | **Chip spacing** | Add breathing room around overview chips and the Copilot menu button. | On |
@@ -89,8 +94,8 @@ Applies to Search only — Gmail, Docs, and other Google apps are left alone.
 | Mod | What it does | Default |
 |-----|--------------|---------|
 | **No borders** | Drop borders and shadows from Gmail chrome. | On |
-| **Hide extras** | Hide leftover promo chrome and the thread extras column. | On |
-| **Preview restyle** | Card-style conversation chrome; leaves the email body alone. | Off |
+| **Hide extras** | Hide the extra promo panel in Gmail. | On |
+| **Preview restyle** | Clear conversation header fills without changing the message body. | Off |
 | **Glass inbox** | Inset glass on the main mail pane using Gmail surface colors. | On |
 | **Rounded corners** | Round the list and thread containers. | On |
 | **Soft loading** | Blur the inbox while Gmail loads and frost compose chrome. | On |
@@ -101,14 +106,14 @@ Applies to Search only — Gmail, Docs, and other Google apps are left alone.
 |-----|--------------|---------|
 | **Clean composer** | Drop the composer border and use a matching fill. | On |
 | **Cleaner chat** | Hide the disclaimer, add composer space, and solid overlay cards. | On |
-| **Hover chrome** | Hide the conversation sidebar and top actions until hover. | Off |
+| **Hover chrome** | Reveal the sidebar button and top actions on hover or keyboard focus. | Off |
 | **Glass input** | Frosted glass on the composer and code blocks. | On |
 
 ### <img src="docs/sites/duckduckgo.svg" width="22" height="22" alt="" /> DuckDuckGo
 
 | Mod | What it does | Default |
 |-----|--------------|---------|
-| **Immersive search** | Blur and scale the page when the search box is focused. | On |
+| **Immersive search** | Blur results while search suggestions are open. | On |
 | **Immersive popups** | Blur the page behind menus and settings. | On |
 | **Hide Learn more** | Remove the homepage features section and scroll prompt. | On |
 | **Hide homepage hero** | Remove the homepage hero promo block. | Off |
@@ -131,6 +136,7 @@ Applies to Search only — Gmail, Docs, and other Google apps are left alone.
 
 | Mod | What it does | Default |
 |-----|--------------|---------|
+| **Theater layout** | Hide navigation in theater mode, round the main panel and highlight the chat tray. | Off |
 | **Hide footer** | Hide Twitch's page footer. | On |
 | **Movable live chat** | Drag and resize theater chat; chrome stays hidden until hover. | Off |
 
@@ -181,6 +187,9 @@ The install command above remains as a fallback if you prefer a terminal.
 npm install                 # playwright for e2e
 npm test                    # manifest, CSS compatibility, install, and wiring
 npm run test:e2e            # popup UI, theater geometry, and YouTube injection
+npm run test:runtime        # dark mode, every mod switch, and chat dragging
+node tests/validate-css.mjs # check every stylesheet with Chromium's CSS parser
+node tests/startup.mjs      # measure startup, or pass two unpacked folders to compare
 npm run test:fullscreen     # the fullscreen scale transition, offline fixture
 npm run test:ytmusic        # the YouTube Music queue rail, offline fixture
 npm run readme              # regenerate this README from live feature metadata

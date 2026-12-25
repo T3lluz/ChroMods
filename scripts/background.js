@@ -7,6 +7,7 @@ const DEFAULT_SETTINGS = {
     "theater-mode": true,
     "feed-layout": true,
     "compact-sidebar": true,
+    "early-new-to-you": false,
     "hide-filter-chips": true,
     "player-blur": true,
     "top-bar-blur": true,
@@ -20,6 +21,10 @@ const DEFAULT_SETTINGS = {
     "youtube-tv": false,
     "overlay-live-chat": false,
     "movable-live-chat": false,
+    "ytm-hover": false,
+    "ytm-centered-player": false,
+    "ytm-player-bar": false,
+    "ytm-immersive-player": false,
     "ytm-sticky-queue": true,
     "gh-no-tab-text": true,
     "gh-no-footer": true,
@@ -60,6 +65,7 @@ const DEFAULT_SETTINGS = {
     "x-layout-fixes": true,
     "x-hover": false,
     "x-no-thanks": true,
+    "twitch-theater": false,
     "twitch-no-footer": true,
     "twitch-movable-live-chat": false,
     "cgpt-sidebar": true,
@@ -132,6 +138,7 @@ chrome.runtime.onInstalled.addListener((details) => {
   /* Reloading an unpacked extension reports itself as an update, so this is
      also where a just-installed new version settles its own notice. */
   if (details?.reason === "update") {
+    healLiveChatPosition();
     chromodsSettleInstalledVersion().catch(() => {});
     chromodsFinishPendingReload().catch(() => {});
   }
@@ -168,7 +175,7 @@ chromodsRefreshUpdateBadge().catch(() => {});
 chromodsFinishPendingReload().catch(() => {});
 
 /* Drop live-chat positions stuck under the theater header hit strip. */
-(function healLiveChatPosition() {
+function healLiveChatPosition() {
   const keys = ["chroModsLiveChatPosition", "youtubeThemingLiveChatPosition"];
   chrome.storage.local.get(keys, (stored) => {
     if (chrome.runtime.lastError) return;
@@ -178,7 +185,7 @@ chromodsFinishPendingReload().catch(() => {});
     });
     if (remove.length) chrome.storage.local.remove(remove);
   });
-})();
+}
 
 async function chromodsShortcutTab(tab) {
   if (tab?.id && tab.url) return tab;
@@ -217,7 +224,7 @@ async function chromodsApplyDarkShortcut(tab, url) {
         type: CHROMODS_DARK_WIPE,
         enabled: next,
         screenshot,
-      });
+      }, { frameId: 0 });
     } catch {
       /* storage apply below still runs */
     }
@@ -232,7 +239,7 @@ async function chromodsApplyDarkShortcut(tab, url) {
         type: CHROMODS_DARK_THEME_UPDATE,
         config: chromodsDarkSiteConfig(updated, host),
         enabled: next,
-      });
+      }, { frameId: 0 });
     } catch {
       /* page may not have the script yet */
     }
@@ -253,6 +260,18 @@ chrome.commands.onCommand.addListener((command, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type === "chromods-load-dark") {
+    // A navigation can replace the requesting frame while the worker wakes up.
+    if (!sender.tab?.id || !sender.documentId) return;
+    const target = { tabId: sender.tab.id, documentIds: [sender.documentId] };
+    const inject = (file, world) => chrome.scripting.executeScript({
+      target, files: [file], world, injectImmediately: true,
+    });
+    inject("scripts/dark-proxy.js", "MAIN")
+      .then(() => inject("scripts/vendor/darkreader.js", "ISOLATED"))
+      .then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
+    return true;
+  }
   if (message?.type === CHROMODS_SHORTCUT_RUN) {
     chromodsApplyShortcutCommand(message.actionId, sender.tab)
       .then((ok) => sendResponse({ ok: Boolean(ok) }))

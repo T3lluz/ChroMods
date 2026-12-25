@@ -15,3 +15,45 @@ button[role="tab"][aria-selected="true"],
 .TabNav-item {
   border-radius: 0.5em !important;
 }
+
+.MarkdownEditor-module__viewSwitchBorder--zeiDB,
+.js-comment-container::before,
+.js-comment-container .TimelineItem::before {
+  display: none !important;
+}
+
+[aria-label="Copilot badge"] + div > .js-snippet-clipboard-copy-unpositioned:has(h3) {
+  padding: 1em !important;
+}
+
+div.border-bottom,
+table[aria-labelledby="folders-and-files"],
+table[aria-labelledby="folders-and-files"] td {
+  border: none !important;
+}
+
+[data-selector="repos-split-pane-content"] :is(section, .NWhVB, .cm-gutters, [data-testid="codemirror-editor"], [data-testid="codemirror-editor"] .cm-content, .llKfAj) {
+  background: none !important;
+  box-shadow: none !important;
+}
+
+#user-profile-frame .Box,
+.mgKNn,
+.fGELhp,
+.timeline-comment,
+.empty-diff-line,
+.Diff-module__diffHeaderWrapper--rsdD4::before {
+  background: none !important;
+  box-shadow: none !important;
+}
+
+.feed-item-content,
+.color-bg-subtle,
+.ajax-pagination-btn,
+action-graph .color-bg-inset,
+[data-testid="comment-header"] .Box-sc-g0xbh4-0,
+.copilotPreview__suggestionButton:not(:hover) {
+  background-color: transparent !important;
+  background: none !important;
+  box-shadow: none !important;
+}

@@ -4,16 +4,12 @@
 #page-manager {
   transition:
     filter 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.35),
-    transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.35) !important;
+    scale 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.35) !important;
 }
 
 yt-searchbox {
   transition:
-    top 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.35),
-    height 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.35),
-    width 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.35),
-    max-width 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.35),
-    transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.35) !important;
+    scale 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.35) !important;
 }
 
 #masthead yt-searchbox button[aria-label="Search"] {
@@ -31,7 +27,7 @@ yt-searchbox .ytSearchboxComponentVoiceSearchButtonHost {
   border-radius: 2em !important;
 }
 
-yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) {
+yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) {
   position: relative !important;
   left: 0 !important;
   top: -30vh !important;
@@ -39,61 +35,65 @@ yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) {
   max-width: 600px !important;
   width: min(600px, 92vw) !important;
   overflow: visible !important;
-  transform: none !important;
+  scale: 1 !important;
   z-index: 2002 !important;
 }
 
 @media only screen and (min-width: 1400px) {
-  yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) {
+  yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) {
     height: 60px !important;
     max-width: 700px !important;
     width: min(700px, 92vw) !important;
-    transform: scale(1.1) !important;
+    scale: 1.1 !important;
   }
 }
 
-yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) .ytSearchboxComponentInputWrapper,
-yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) .ytSearchboxComponentInputContainer {
+yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) .ytSearchboxComponentInputWrapper,
+yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) .ytSearchboxComponentInputContainer {
   width: 100% !important;
   height: 100% !important;
 }
 
-yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) .ytSearchboxComponentInputBox {
+yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) .ytSearchboxComponentInputBox {
   flex: 1 1 auto !important;
   width: auto !important;
   min-width: 0 !important;
 }
 
-yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) .ytSearchboxComponentInputBox,
-yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) #i0 {
+yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) .ytSearchboxComponentInputBox,
+yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) #i0 {
   background-color: #fffb !important;
   box-shadow: black 0 0 30px !important;
 }
 
-html[dark] yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) .ytSearchboxComponentInputBox,
-html[dark] yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) #i0 {
+html[dark] yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) .ytSearchboxComponentInputBox,
+html[dark] yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) #i0 {
   background-color: #000b !important;
 }
 
 /* Chromium: keep searchbox height fixed; drop suggestions below via absolute pos */
-yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) #i0,
-yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) .ytSearchboxComponentSuggestionsContainer {
+yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) #i0,
+yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) .ytSearchboxComponentSuggestionsContainer {
   position: absolute !important;
   left: 0 !important;
   right: 0 !important;
   top: calc(100% + 10px) !important;
+  box-sizing: border-box !important;
+  max-height: calc(80dvh - 48px) !important;
+  overflow-y: auto !important;
   width: 100% !important;
   margin-top: 0 !important;
 }
 
 @media only screen and (min-width: 1400px) {
-  yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) #i0,
-  yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) .ytSearchboxComponentSuggestionsContainer {
+  yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) #i0,
+  yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) .ytSearchboxComponentSuggestionsContainer {
     top: calc(100% + 30px) !important;
+    max-height: calc((80dvh - 84px) / 1.1) !important;
   }
 }
 
-.ytd-masthead #center:has(.ytSearchboxComponentInputBoxHasFocus) {
+.ytd-masthead #center:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) {
   display: flex !important;
   align-items: center !important;
   height: 100vh !important;
@@ -105,42 +105,55 @@ yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus) .ytSearchboxComponentSug
   z-index: 2001 !important;
 }
 
-#content:has(.ytSearchboxComponentInputBoxHasFocus) #page-manager {
+#content:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) #page-manager {
   filter: blur(20px) !important;
-  transform: scale(1.05) !important;
+  scale: 1.05 !important;
   pointer-events: none !important;
 }
 
-#content:has(.ytSearchboxComponentInputBoxHasFocus) {
+#content:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) {
   pointer-events: none !important;
 }
 
-#masthead-container:has(.ytSearchboxComponentInputBoxHasFocus) {
+#masthead-container:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) {
   z-index: 2001 !important;
   pointer-events: auto !important;
 }
 
-ytd-app:has(.ytSearchboxComponentInputBoxHasFocus) ytd-mini-guide-renderer,
-ytd-app:has(.ytSearchboxComponentInputBoxHasFocus) tp-yt-app-drawer,
-ytd-app:has(.ytSearchboxComponentInputBoxHasFocus) #guide-wrapper {
+ytd-app:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) ytd-mini-guide-renderer,
+ytd-app:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) tp-yt-app-drawer,
+ytd-app:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) #guide-wrapper:not(tp-yt-app-drawer *) {
   filter: blur(20px) !important;
   pointer-events: none !important;
 }
 
-ytd-app:has(.ytSearchboxComponentInputBoxHasFocus) ytd-video-preview,
-ytd-app:has(.ytSearchboxComponentInputBoxHasFocus) #video-preview-container,
-ytd-app:has(.ytSearchboxComponentInputBoxHasFocus) #inline-preview-player {
+ytd-app:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) ytd-video-preview,
+ytd-app:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) #video-preview-container,
+ytd-app:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) #inline-preview-player {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
 }
 
-ytd-app:has(.ytSearchboxComponentInputBoxHasFocus)::after {
+ytd-app:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus)::after {
   content: "" !important;
   position: fixed !important;
   inset: 0 !important;
   z-index: 1999 !important;
   pointer-events: auto !important;
   background: transparent !important;
+}
+
+
+/* The scaled feed otherwise adds a horizontal scrollbar while typing. */
+html:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus) {
+  overflow-x: clip !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #page-manager,
+  yt-searchbox {
+    transition: none !important;
+  }
 }

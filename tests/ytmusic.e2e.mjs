@@ -158,7 +158,8 @@ const MUSIC_FIXTURE = `<!DOCTYPE html>
 
 async function launch() {
   const context = await chromium.launchPersistentContext(userDataDir, {
-    headless: false,
+    channel: "chromium",
+    headless: true,
     /* A page viewport rather than the window's, so the narrow-window behaviour
        can be driven without resizing a real window. */
     viewport: { width: 1280, height: 900 },

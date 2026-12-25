@@ -1,6 +1,4 @@
 /* gemini-other changes — extra composer space, hide the disclaimer, solid overlay cards */
-.content-container chat-window .chat-container .bottom-container,
-.chat-container .bottom-container,
 .input-area-container {
   margin-bottom: 2em !important;
 }
@@ -19,9 +17,7 @@ hallucination-disclaimer,
 .cdk-overlay-pane > div,
 .cdk-overlay-pane .mat-mdc-menu-panel,
 mat-card,
-.mat-mdc-card,
-[role="menu"],
-[role="dialog"] {
+.mat-mdc-card {
   background-color: var(
     --bard-color-neutral-96,
     var(--gem-sys-color--surface-container, light-dark(#fff, #1e1f20))

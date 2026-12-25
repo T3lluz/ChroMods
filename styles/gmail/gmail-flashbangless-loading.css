@@ -19,13 +19,12 @@
 }
 
 .tVu25,
-.nH.bkK,
-[role="main"] {
+.nH.bkK {
   transition: filter 0.75s ease-in-out !important;
 }
 
 body:has(#loading:not([hidden]):not([style*="display: none"]):not([style*="display:none"])) .tVu25,
-body:has(#loading:not([hidden]):not([style*="display: none"]):not([style*="display:none"])) .nH.bkK {
+body:has(#loading:not([hidden]):not([style*="display: none"]):not([style*="display:none"])) .nH.bkK:not(.tVu25 *) {
   filter: blur(20px) !important;
 }
 

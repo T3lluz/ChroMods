@@ -427,11 +427,17 @@ function injectProxy(
     });
 }
 
+  // Dark Reader dispatches cleanup both before rebuilding and on disable.
+  // Restore the proxy only for a rebuild, after the previous hooks are gone.
+  let queued = false;
   document.addEventListener("__darkreader__cleanUp", function () {
+    if (queued) return;
+    queued = true;
     queueMicrotask(function () {
-      injectProxy(true, true);
+      queued = false;
+      if (document.documentElement?.hasAttribute("data-darkreader-mode")) {
+        injectProxy(true, true);
+      }
     });
   });
-
-  injectProxy(true, true);
 })();

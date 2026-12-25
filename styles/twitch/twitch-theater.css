@@ -1,0 +1,22 @@
+/* Zen Internet theater chrome. Keep the player and chat's ancestors visible. */
+main {
+  border-radius: 1em !important;
+}
+
+.channel-root__info {
+  position: relative;
+}
+
+#offline-channel-main-content {
+  background-color: var(--color-background-body) !important;
+}
+
+.highlight,
+.Layout-sc-1xcs6mc-0.kelbCv,
+.chat-input-tray__open {
+  background-color: var(--color-background-input-checkbox-checked-background) !important;
+}
+
+body:has(.persistent-player--theatre) :is(nav.top-nav, [data-a-target="top-nav-container"], [aria-label="Expand Side Nav"]):not(:focus-within) {
+  visibility: hidden !important;
+}

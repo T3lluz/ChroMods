@@ -1,0 +1,67 @@
+/* Zen Internet centered player and sliding queue. Leave the browse rail,
+   fullscreen video and the narrow stacked layout to YouTube Music. */
+@media (min-width: 960px) and (min-height: 520px) and (hover: hover) {
+  @scope (ytmusic-app-layout[player-page-open]:not([player-ui-state="FULLSCREEN"]) #player-page) {
+    #side-panel tp-yt-paper-tabs {
+      height: 0 !important;
+    }
+
+    #side-panel:is(:hover, :focus-within) tp-yt-paper-tabs {
+      height: 4em !important;
+    }
+
+    #side-panel div.ytmusic-player-queue#contents {
+      margin-bottom: 0 !important;
+    }
+  }
+
+  ytmusic-app-layout[player-page-open]:not([player-ui-state="FULLSCREEN"]) #player-page #main-panel {
+    position: absolute !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    height: min(70vh, 70vw, 100%) !important;
+    width: auto !important;
+    aspect-ratio: 1 !important;
+    margin: 0 !important;
+  }
+
+  ytmusic-app-layout[player-page-open]:not([player-ui-state="FULLSCREEN"]) #player-page #side-panel {
+    position: absolute !important;
+    box-sizing: border-box !important;
+    z-index: 2 !important;
+    inset: 10% 0 auto auto !important;
+    height: 80% !important;
+    width: min(40em, 45vw) !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 2em !important;
+    transform: translateX(75%) !important;
+    opacity: 0 !important;
+    border-radius: 2em 0 0 2em !important;
+    background: #0005 !important;
+    box-shadow:
+      rgba(0, 0, 0, 0.15) 0px -36px 30px inset,
+      rgba(0, 0, 0, 0.1) 0px -79px 40px inset,
+      rgba(0, 0, 0, 0.06) 0px 2px 1px,
+      rgba(0, 0, 0, 0.09) 0px 4px 2px,
+      rgba(0, 0, 0, 0.09) 0px 8px 4px,
+      rgba(0, 0, 0, 0.09) 0px 16px 8px,
+      rgba(0, 0, 0, 0.09) 0px 32px 16px !important;
+  }
+
+  ytmusic-app-layout[player-page-open]:not([player-ui-state="FULLSCREEN"]) #player-page #side-panel:is(:hover, :focus-within),
+  ytmusic-app-layout[player-page-open]:not([player-ui-state="FULLSCREEN"]) #player-page #side-panel:has(
+    ytmusic-tab-renderer[page-type="MUSIC_PAGE_TYPE_TRACK_LYRICS"]:not([hidden], [aria-hidden="true"], [style*="display: none"], [style*="display:none"])
+  ):not(:has(ytmusic-message-renderer:not([hidden], [style*="display: none"], [style*="display:none"]))) {
+    transform: none !important;
+    opacity: 1 !important;
+    backdrop-filter: blur(20px) !important;
+  }
+}
+
+@media (min-width: 960px) and (min-height: 520px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  ytmusic-app-layout[player-page-open]:not([player-ui-state="FULLSCREEN"]) #player-page #side-panel {
+    transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out !important;
+  }
+}

@@ -1,19 +1,15 @@
 /* x-hover — hide the left nav and right rail until hover */
-header[role="banner"],
-[data-testid="sidebarColumn"],
-div.css-175oi2r.r-vacyoi.r-ttdzmv,
-div.css-175oi2r.r-1pi2tsx.r-1wtj0ep.r-1rnoaur.r-o96wvk.r-is05cd {
-  opacity: 0.01 !important;
-  transition: opacity 0.3s ease-in-out !important;
-}
+@media (hover: hover) {
+  div.css-175oi2r.r-vacyoi.r-ttdzmv,
+  div.css-175oi2r.r-1pi2tsx.r-1wtj0ep.r-1rnoaur.r-o96wvk.r-is05cd {
+    opacity: 0 !important;
+    transition: opacity 0.3s ease-in-out !important;
+  }
 
-header[role="banner"]:hover,
-header[role="banner"]:focus-within,
-[data-testid="sidebarColumn"]:hover,
-[data-testid="sidebarColumn"]:focus-within,
-div.css-175oi2r.r-vacyoi.r-ttdzmv:hover,
-div.css-175oi2r.r-vacyoi.r-ttdzmv:focus-within,
-div.css-175oi2r.r-1pi2tsx.r-1wtj0ep.r-1rnoaur.r-o96wvk.r-is05cd:hover,
-div.css-175oi2r.r-1pi2tsx.r-1wtj0ep.r-1rnoaur.r-o96wvk.r-is05cd:focus-within {
-  opacity: 1 !important;
+  div.css-175oi2r.r-vacyoi.r-ttdzmv:hover,
+  div.css-175oi2r.r-vacyoi.r-ttdzmv:focus-within,
+  div.css-175oi2r.r-1pi2tsx.r-1wtj0ep.r-1rnoaur.r-o96wvk.r-is05cd:hover,
+  div.css-175oi2r.r-1pi2tsx.r-1wtj0ep.r-1rnoaur.r-o96wvk.r-is05cd:focus-within {
+    opacity: 1 !important;
+  }
 }

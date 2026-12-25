@@ -222,7 +222,8 @@ function chromodsDispatchShortcut(actionId) {
     const sent = chromodsRuntimeSend({ type: CHROMODS_SHORTCUT_RUN, actionId });
     if (sent && typeof sent.then === "function") {
       sent.then((response) => {
-        if (!response?.ok) fallback();
+        // A duplicate command can be declined after the browser already handled it.
+        if (response == null) fallback();
       }).catch(() => fallback());
       return;
     }
@@ -251,7 +252,9 @@ function chromodsBindPageShortcuts() {
   window.addEventListener(
     "keydown",
     (event) => {
-      if (event.repeat) return;
+      if (event.repeat || event.isComposing) return;
+      const code = chromodsEventCode(event);
+      if (!code || (code !== shortcuts["toggle-dark"]?.code && code !== shortcuts["toggle-mods"]?.code)) return;
       if (
         chromodsShortcutTargetIsEditable(event.target) &&
         !chromodsModifierOn(event, "Alt", "altKey") &&

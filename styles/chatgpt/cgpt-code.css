@@ -14,8 +14,6 @@
   background: light-dark(rgba(255, 255, 255, 0.22), rgba(12, 12, 18, 0.42)) !important;
   background-color: light-dark(rgba(255, 255, 255, 0.22), rgba(12, 12, 18, 0.42)) !important;
   background-image: linear-gradient(160deg, light-dark(rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04)) 0%, light-dark(rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.08)) 100%) !important;
-  backdrop-filter: blur(20px) saturate(130%) brightness(1.04) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(130%) brightness(1.04) !important;
   border-radius: 1.5rem !important;
   overflow: clip !important;
 }
@@ -33,8 +31,6 @@ button[aria-label*="Copy code"],
 [data-message-author-role="assistant"] .markdown .bg-token-bg-elevated-secondary button[aria-label="Copy"] {
   background: light-dark(rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.09)) !important;
   background-color: light-dark(rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.09)) !important;
-  backdrop-filter: blur(14px) saturate(118%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(118%) !important;
   border: 1px solid var(--cgpt-border) !important;
   border-radius: 10px !important;
   box-shadow:
@@ -75,4 +71,71 @@ button[aria-label*="Copy code"]:hover,
     0 0 18px light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.12)),
     inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
   color: var(--cgpt-glass-text-primary) !important;
+}
+
+[data-app-shell-frame="true"] [data-markdown-text-style="assistant-message"] pre,
+[data-app-shell-frame="true"] [class*="CodeSurface-"] {
+  background: var(--cgpt-glass-panel-strong) !important;
+  border: 1px solid var(--cgpt-border) !important;
+  border-radius: 14px !important;
+  color: var(--cgpt-glass-text-primary) !important;
+}
+
+[data-app-shell-frame="true"] [data-code-block="true"] {
+  --cgpt-code-fill: light-dark(rgba(255, 255, 255, 0.62), rgba(12, 12, 18, 0.46)) !important;
+  --cgpt-code-header-fill: light-dark(rgba(255, 255, 255, 0.78), rgba(24, 24, 30, 0.75)) !important;
+  background: var(--cgpt-code-fill) !important;
+  border: 1px solid var(--cgpt-border-strong) !important;
+  border-radius: var(--cgpt-radius-lg) !important;
+  box-shadow: var(--cgpt-shadow-soft) !important;
+}
+
+[data-app-shell-frame="true"] [data-code-block="true"][data-theme="dark"] {
+  color-scheme: dark !important;
+}
+[data-app-shell-frame="true"] [data-code-block="true"][data-theme="light"] {
+  color-scheme: light !important;
+}
+
+[data-app-shell-frame="true"] [data-code-block="true"] > div:not([data-markdown-copy="exclude"]),
+[data-app-shell-frame="true"] [data-code-block="true"] > div:not([data-markdown-copy="exclude"]) > div,
+[data-app-shell-frame="true"] [data-code-block="true"] > div:not([data-markdown-copy="exclude"]) > div > div,
+[data-app-shell-frame="true"] [data-code-block="true"] .chatgpt-code-scrollport,
+[data-app-shell-frame="true"] [data-code-block="true"] pre,
+[data-app-shell-frame="true"] [data-code-block="true"] pre code {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+[data-app-shell-frame="true"] [data-code-block="true"] pre {
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: inherit !important;
+}
+
+[data-app-shell-frame="true"] [data-code-block="true"] > [data-markdown-copy="exclude"]:has([data-code-block-controls="true"]) {
+  background: var(--cgpt-code-header-fill) !important;
+  border-bottom: 1px solid var(--cgpt-border) !important;
+  box-shadow: none !important;
+}
+[data-app-shell-frame="true"] [data-code-block="true"] [data-code-block-controls="true"] {
+  background: transparent !important;
+}
+
+[data-app-shell-frame="true"] [data-code-block="true"] [data-code-block-controls="true"] button {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  backdrop-filter: none !important;
+}
+[data-app-shell-frame="true"] [data-code-block="true"] [data-code-block-controls="true"] button:not(:disabled):is(:hover, :focus-visible, [aria-pressed="true"], [data-state="open"]) {
+  background: var(--cgpt-hover) !important;
+  border-color: var(--cgpt-border) !important;
+}
+
+
+/* Only pinned headers have scrolling code underneath them. */
+[data-app-shell-frame="true"] [data-code-block="true"] > [data-markdown-copy="exclude"]:is(.sticky, [style*="position: sticky"], [style*="position:sticky"]):has([data-code-block-controls="true"]) {
+  backdrop-filter: blur(18px) saturate(115%) !important;
 }

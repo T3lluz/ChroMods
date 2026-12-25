@@ -3,8 +3,6 @@
 .bg-token-message-surface {
   background: light-dark(rgba(255, 255, 255, 0.45), rgba(20, 20, 20, 0.4)) !important;
   background-color: light-dark(rgba(255, 255, 255, 0.45), rgba(20, 20, 20, 0.4)) !important;
-  backdrop-filter: blur(14px) saturate(112%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(112%) !important;
   border: 1px solid var(--cgpt-border) !important;
   border-radius: 1.375rem 1.375rem 0.25rem 1.375rem !important;
   box-shadow: var(--cgpt-shadow-soft) !important;
@@ -13,8 +11,6 @@
 [data-message-author-role="user"] .group\/message-image {
   background: light-dark(rgba(255, 255, 255, 0.3), rgba(20, 20, 20, 0.3)) !important;
   background-color: light-dark(rgba(255, 255, 255, 0.3), rgba(20, 20, 20, 0.3)) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
   border-radius: 1.75rem !important;
 }
 
@@ -25,8 +21,6 @@
   border-radius: 1.375rem 1.375rem 1.375rem 0.25rem !important;
   background: light-dark(rgba(255, 255, 255, 0.35), rgba(15, 15, 15, 0.3)) !important;
   background-color: light-dark(rgba(255, 255, 255, 0.35), rgba(15, 15, 15, 0.3)) !important;
-  backdrop-filter: blur(12px) saturate(110%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(110%) !important;
   border: 1px solid var(--cgpt-border) !important;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12) !important;
 }
@@ -46,4 +40,125 @@
 .group\/conversation-turn:hover > div > div.justify-start,
 .group\/conversation-turn:focus-within > div > div.justify-start {
   opacity: 1 !important;
+}
+
+[data-app-shell-frame="true"] [data-user-message-bubble="true"] {
+  background: var(--cgpt-glass-panel) !important;
+  background-image: none !important;
+  border: 1px solid var(--cgpt-border) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--cgpt-shadow-soft) !important;
+  color: var(--cgpt-glass-text-primary) !important;
+}
+
+[data-app-shell-frame="true"] [data-content-search-unit-key$=":assistant"] [data-markdown-text-style="assistant-message"] {
+  background: var(--cgpt-glass-panel) !important;
+  border: 1px solid var(--cgpt-border) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--cgpt-shadow-soft) !important;
+  color: var(--cgpt-glass-text-primary) !important;
+  padding: 1rem !important;
+}
+
+[data-app-shell-frame="true"] .messaging-root [data-dot-message="true"] .message-bubble-surface {
+  background: var(--cgpt-dot-incoming) !important;
+  color: var(--cgpt-glass-text-primary) !important;
+  box-shadow: inset 0 0 0 1px var(--cgpt-border) !important;
+}
+[data-app-shell-frame="true"] .messaging-root .message-row.self .message-bubble-surface {
+  background: var(--cgpt-dot-outgoing) !important;
+  color: var(--cgpt-dot-outgoing-text) !important;
+  box-shadow: inset 0 0 0 1px var(--cgpt-dot-accent) !important;
+}
+[data-app-shell-frame="true"] .messaging-root .message-bubble-surface > .message-bubble {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+}
+
+[data-app-shell-frame="true"] .messaging-root [data-dot-message="true"] .message-surface:has([data-dot-request-card="true"]):not(.message-bubble-surface) {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+[data-app-shell-frame="true"] [data-dot-request-card="true"] {
+  background: var(--cgpt-dot-card) !important;
+  box-shadow: inset 0 0 0 1px var(--cgpt-border) !important;
+  color: var(--cgpt-glass-text-primary) !important;
+}
+[data-app-shell-frame="true"] [data-dot-request-card="true"] [data-dot-request-action="true"] {
+  background: var(--cgpt-glass-weak) !important;
+  box-shadow: inset 0 0 0 1px var(--cgpt-border) !important;
+}
+[data-app-shell-frame="true"] [data-dot-request-action="true"]:not(:disabled):not([aria-disabled="true"]):is(:hover, :focus-visible) {
+  background: var(--cgpt-hover) !important;
+}
+
+[data-app-shell-frame="true"] [data-dot-message="true"] .message-reaction {
+  background: var(--cgpt-dot-card) !important;
+  box-shadow: inset 0 0 0 1px var(--cgpt-border) !important;
+}
+[data-app-shell-frame="true"] [data-dot-message="true"] .message-reaction:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--cgpt-glass-panel-strong) !important;
+}
+[data-app-shell-frame="true"] .messaging-root .timestamp-divider {
+  color: var(--cgpt-glass-text-secondary) !important;
+}
+
+[data-app-shell-frame="true"]
+  [data-app-shell-active-page]:has([data-dot-composer], [data-dot-message="true"])
+  :is([style*="--color-background-primary:"]:has(.messaging-root), .messaging-root[style*="--color-background-primary:"]) {
+  --color-background-primary: var(--cgpt-glass-menu) !important;
+  --color-background-secondary: var(--cgpt-dot-card) !important;
+  --color-background-tertiary: var(--cgpt-glass-panel-strong) !important;
+  --color-text-primary: var(--cgpt-glass-text-primary) !important;
+  --color-text-secondary: var(--cgpt-glass-text-secondary) !important;
+  --color-text-tertiary: var(--cgpt-glass-text-muted) !important;
+  --color-border-primary: var(--cgpt-border-strong) !important;
+  --color-border-secondary: var(--cgpt-border) !important;
+  --orbit-reaction-underlay: var(--cgpt-dot-card) !important;
+}
+
+[data-app-shell-frame="true"] [class~="group/orbit-profile"]:has([data-orbit-profile-trigger="true"]) span.bg-surface.shadow-hairline,
+[data-app-shell-frame="true"] [data-app-shell-active-page]:has([data-dot-composer]) [aria-label="Dot controls"][data-control-group] {
+  background: var(--cgpt-dot-card) !important;
+  box-shadow:
+    inset 0 0 0 1px var(--cgpt-border),
+    var(--cgpt-shadow-soft) !important;
+  backdrop-filter: blur(18px) saturate(115%) !important;
+}
+
+[data-app-shell-frame="true"] [data-app-shell-active-page="true"] [class~="group/orbit-profile"] .reply-chain-room-avatar,
+[data-app-shell-frame="true"] [data-app-shell-active-page="true"] [class~="group/orbit-profile"] .reply-chain-dot,
+[data-app-shell-frame="true"] [data-app-shell-active-page="true"] .reply-chain-room-avatar iframe[title="Character preview"],
+[data-app-shell-frame="true"] [data-app-shell-active-page="true"] .reply-chain-dot .pointer-events-none.absolute:has(iframe[title="Character preview"]) {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+[data-app-shell-frame="true"] [data-app-shell-active-page="true"] .reply-chain-room-avatar iframe[title="Character preview"] {
+  color-scheme: inherit !important;
+}
+
+[data-app-shell-frame="true"] [data-app-shell-active-page="true"] main[data-app-shell-main-surface]:has([data-dot-composer]),
+[data-app-shell-frame="true"] [data-app-shell-active-page="true"] .messaging-root:has([data-dot-composer]) :is(.thread-pane, .conversation-viewport, .messages-scroll, .conversation-footer) {
+  scrollbar-color: light-dark(rgba(15, 23, 42, 0.35), rgba(255, 255, 255, 0.28)) transparent !important;
+}
+
+
+/* Only the splash artwork puts a changing backdrop behind ordinary turns.
+   Floating controls keep their own glass over the conversation. */
+@scope (body:has(> picture)) {
+  .user-message-bubble-color, .bg-token-message-surface {
+    backdrop-filter: blur(14px) saturate(112%) !important;
+  }
+  [data-message-author-role="user"] .group\/message-image {
+    backdrop-filter: blur(10px) !important;
+  }
+  [data-message-author-role="assistant"] .markdown {
+    backdrop-filter: blur(12px) saturate(110%) !important;
+  }
+  [data-app-shell-frame="true"] [data-user-message-bubble="true"],
+  [data-app-shell-frame="true"] [data-content-search-unit-key$=":assistant"] [data-markdown-text-style="assistant-message"] {
+    backdrop-filter: blur(20px) saturate(115%) !important;
+  }
 }

@@ -1,5 +1,10 @@
 /* cgpt-fallback — semi-solid surfaces when backdrop-filter is not supported */
 @supports not (backdrop-filter: blur(1px)) {
+  [data-app-shell-frame="true"] [data-dot-composer] [data-composer-surface-variant],
+  [data-app-shell-frame="true"] [data-composer-surface-variant],
+  [data-app-shell-frame="true"] [data-code-block="true"],
+  [data-app-shell-frame="true"] [data-user-message-bubble="true"],
+  [data-app-shell-frame="true"] [data-markdown-text-style="assistant-message"],
   #stage-slideover-sidebar,
   form[data-type="unified-composer"] [data-composer-surface="true"],
   .user-message-bubble-color,

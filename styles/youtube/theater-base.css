@@ -23,7 +23,9 @@ ytd-watch-flexy[theater]:not([fullscreen]) #panels-full-bleed-container {
 }
 
 /* Fullscreen must ignore the mini-guide rail and any leftover page offset. */
-ytd-app:has(ytd-watch-flexy[fullscreen]) {
+/* In native fullscreen the top layer already bypasses the guide. Changing
+   inherited variables on ytd-app would restyle every comment and suggestion. */
+ytd-app:has(ytd-watch-flexy[fullscreen]):not(:has(:fullscreen)) {
   --ytd-toolbar-height: 0px !important;
   --ytd-mini-guide-width: 0px !important;
   --ytd-persistent-guide-width: 0px !important;

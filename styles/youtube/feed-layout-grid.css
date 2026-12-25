@@ -14,7 +14,7 @@ ytd-rich-grid-renderer #contents.ytd-rich-grid-renderer {
     minmax(min(100%, var(--chromods-feed-item-min-width, 360px)), 1fr)
   ) !important;
   column-gap: var(--ytd-rich-grid-item-margin, 16px) !important;
-  row-gap: 24px !important;
+  row-gap: var(--chromods-row-gap, 24px) !important;
   align-items: start !important;
 }
 
@@ -39,4 +39,23 @@ ytd-rich-grid-renderer #contents.ytd-rich-grid-renderer > ytd-continuation-item-
   min-width: 0 !important;
   max-width: none !important;
   margin: 0 !important;
+}
+
+/* Explicit column choices are injected after these automatic breakpoints. */
+@media (min-width: 1400px) {
+  ytd-rich-grid-renderer #contents.ytd-rich-grid-renderer {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 1700px) {
+  ytd-rich-grid-renderer #contents.ytd-rich-grid-renderer {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 2180px) {
+  ytd-rich-grid-renderer #contents.ytd-rich-grid-renderer {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
 }
