@@ -10,7 +10,7 @@ const INCLUDE = ["manifest.json", "icons", "popup", "scripts", "styles", "README
 /* Repo tooling that has no business inside a browser extension. */
 const EXCLUDE = [
   "scripts/generate-readme.mjs",
-  "scripts/launch-cloud-agent.mjs",
+  "scripts/launch-t3-agent.mjs",
   "scripts/triage-issue.mjs",
   "scripts/package.mjs",
   "scripts/publish-cws.mjs",
