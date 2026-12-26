@@ -1,36 +1,51 @@
-/* Both layouts paint the canvas. Keep the site's solid colors for charts and dialogs. */
-html:has(body > #bar.bar + #main, body > #top + #main),
-body:has(> #bar.bar + #main, > #top + #main) {
-  background: transparent;
+/* Clear only the solid paint. A background image can live on either element. */
+html:has(> body > :is(#bar.bar, #top) + #main),
+body:has(> :is(#bar.bar, #top) + #main) {
+  color-scheme: dark;
+  background-color: transparent;
 }
 
+/* Load after Panel accents to replace Classic's solid panel gradient.
+   Limit bright highlights behind the glass without dimming the text. */
 #main .ws .win,
 #main .page :is(.room, .widget) {
-  --chromods-glass: color-mix(in srgb, var(--chromods-accent, #c1d6e4) 12%, transparent);
-  background: linear-gradient(120deg, var(--chromods-glass), transparent 85%), rgb(12 17 26 / 56%);
-  backdrop-filter: blur(24px) saturate(135%);
+  background: color-mix(in srgb, var(--chromods-accent, white) 6%, var(--chromods-frost-tint, rgb(47 53 60 / 24%)));
+  backdrop-filter: blur(var(--chromods-frost, 14px)) saturate(125%) contrast(70%) brightness(40%);
 }
 
 #main .page {
-  --ink2: #c3cbd5;
-  --ink3: #abb7c5;
+  --ink: #fff;
+  --ink2: #f3f6fa;
+  --ink3: #ebf0f7;
+  color: var(--ink);
 }
 
 #main .ws,
 #main .ws .win {
-  --dim: #bdc6d0;
-  --faint: #a9b6c3;
-  --line: rgb(190 222 255 / 10%);
+  --fg: #fff;
+  --soft: #f6f9fc;
+  --dim: #f1f5f8;
+  --faint: #ebf0f7;
+  --line: rgb(226 237 255 / 17%);
+  color: var(--fg);
 }
 
 #main .ws .hm-time {
   color: var(--fg);
 }
 
-#main .dy-wx .wx-facts li {
-  background: rgb(7 13 28 / 58%);
+/* The clock and page headings sit directly over the site's image. */
+#main .ws .glance,
+#main .page :is(.bigclock, .today-date, .lede, .ptitle) {
+  text-shadow: 0 0 2px #000, 0 1px 5px #000, 0 1px 12px rgb(0 0 0 / 85%);
 }
 
+#main .dy-wx .wx-facts li {
+  background: rgb(20 24 29 / 40%);
+}
+
+/* Classic titles cover the border. Match the midpoint of the panel's
+   light and dark fills so the label blends in over either background. */
 #main .ws .win > .ttl :is(h2, .tag) {
-  background: #141c26;
+  background: color-mix(in srgb, var(--chromods-accent, white) 6%, var(--chromods-title-fill, #34383c));
 }

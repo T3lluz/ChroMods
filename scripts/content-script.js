@@ -664,6 +664,7 @@
         if (featurePaths) {
           for (const path of featurePaths) addPath(path);
         }
+        // Sheer keeps the original stored value and uses the base glass alone.
         if (id === "t3lluz-glass" && merged.subsettings.t3lluzGlass.background !== "transparent") {
           addPath("styles/t3lluz/t3lluz-backdrop.css");
         }

@@ -784,12 +784,15 @@ test("t3lluz styles target the workspace, its navigation and the search dialog",
   assert.match(search, /\.find-list \[aria-selected="true"\] > a/);
 });
 
-test("t3lluz glass keeps the optional in-page backdrop separate from transparent panels", () => {
+test("t3lluz glass clears the page color and frosts panels without adding artwork", () => {
   const glass = read(style("t3lluz", "t3lluz-glass.css"));
-  assert.match(glass, /background:\s*transparent/);
+  const frost = read(style("t3lluz", "t3lluz-backdrop.css"));
+  assert.match(glass, /background-color:\s*transparent/);
   assert.match(glass, /backdrop-filter:\s*blur/);
+  assert.match(frost, /--chromods-frost:\s*30px/);
+  assert.doesNotMatch(glass + frost, /gradient\(|url\(|background-image:/);
+  assert.doesNotMatch(frost, /background(?:-color)?:/);
   assert.doesNotMatch(glass, /--(?:bg|page|room)\s*:/);
-  assert.match(read(style("t3lluz", "t3lluz-backdrop.css")), /radial-gradient/);
   for (const file of ["scripts/content-script.js", "scripts/background.js"]) {
     const js = read(file);
     assert.match(js, /"t3lluz-glass": true/);

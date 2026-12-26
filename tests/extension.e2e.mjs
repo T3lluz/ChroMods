@@ -270,9 +270,12 @@ async function run() {
     assert.equal(await background.inputValue(), "frosted");
     await dashboard.route("https://t3lluz.com/**", (route) => route.fulfill({
       contentType: "text/html",
-      body: `<header id="bar" class="bar"></header>
+      body: `<style>html { background: #111 linear-gradient(red, blue) fixed }</style>
+        <header id="bar" class="bar"></header>
         <main id="main"><div class="ws">
-          <section class="win" style="--wc: orange; --bg: #181818"></section>
+          <section class="win" style="--wc: orange; --bg: #181818">
+            <div class="ttl"><h2>Calendar</h2></div>
+          </section>
         </div></main>
         <div class="sr-dlg"><button class="sr-row" aria-selected="true"></button></div>`,
     }));
@@ -281,10 +284,22 @@ async function run() {
     const panelSwitch = popupPage.locator('.feature-card[data-feature="t3lluz-panels"] label.switch');
     const styleOf = (selector, prop) =>
       dashboard.locator(selector).evaluate((el, name) => getComputedStyle(el)[name], prop);
-    assert.match(await styleOf("html", "backgroundImage"), /radial-gradient/);
+    assert.equal(await styleOf("html", "backgroundColor"), "rgba(0, 0, 0, 0)");
+    assert.equal(await styleOf("html", "colorScheme"), "dark");
+    assert.equal(await styleOf("html", "backgroundImage"), "linear-gradient(rgb(255, 0, 0), rgb(0, 0, 255))");
+    assert.equal(await styleOf("html", "backgroundAttachment"), "fixed");
+    assert.equal(await styleOf(".win", "backgroundImage"), "none");
+    const titleColor = await styleOf(".ttl h2", "backgroundColor");
+    assert.equal(await dashboard.evaluate(color => {
+      const paint = document.createElement("canvas").getContext("2d");
+      paint.fillStyle = color;
+      paint.fillRect(0, 0, 1, 1);
+      return paint.getImageData(0, 0, 1, 1).data[3];
+    }, titleColor), 255, "The border must not show through a Classic title");
     assert.equal(await styleOf(".win", "borderRadius"), "12px");
     await panelSwitch.click();
     await dashboard.waitForFunction(() => getComputedStyle(document.querySelector(".win")).borderRadius === "0px");
+    assert.notEqual(await styleOf(".ttl h2", "backgroundColor"), titleColor, "Panel accents should tint titles");
     assert.match(await styleOf(".win", "backdropFilter"), /blur/);
     assert.match(await styleOf("#bar", "backdropFilter"), /blur/);
     assert.match(await styleOf(".sr-row", "boxShadow"), /inset/);
@@ -301,26 +316,39 @@ async function run() {
         <div class="finder"><ul class="find-list"><li aria-selected="true"><a></a></li></ul></div>`,
     }));
     await dashboard.goto("https://t3lluz.com/rooms-fixture");
-    await dashboard.waitForFunction(() => getComputedStyle(document.documentElement).backgroundImage !== "none");
+    const waitForFrost = (radius) => dashboard.waitForFunction((radius) =>
+      getComputedStyle(document.querySelector(".room")).backdropFilter.includes(`blur(${radius}px)`), radius);
+    await waitForFrost(30);
+    for (const selector of ["html", "body", ".room", ".widget"]) {
+      assert.equal(await styleOf(selector, "backgroundImage"), "none");
+    }
+    assert.equal(await styleOf("body", "backgroundColor"), "rgba(0, 0, 0, 0)");
     assert.match(await styleOf(".dock-in", "backdropFilter"), /blur/);
     assert.match(await styleOf(".room", "boxShadow"), /inset/);
     assert.match(await styleOf(".widget", "backdropFilter"), /blur/);
     assert.match(await styleOf(".find-list a", "boxShadow"), /inset/);
+    await dashboard.evaluate(() => { document.body.style.backgroundImage = "linear-gradient(gold, teal)"; });
+    const image = await styleOf("body", "backgroundImage");
+    assert.match(image, /linear-gradient/);
     await background.selectOption("transparent");
-    await dashboard.waitForFunction(() => getComputedStyle(document.documentElement).backgroundImage === "none");
+    await waitForFrost(14);
+    assert.equal(await styleOf("body", "backgroundImage"), image);
+    await dashboard.reload();
+    await waitForFrost(14);
     for (const selector of ["html", "body"]) {
       assert.equal(await styleOf(selector, "backgroundColor"), "rgba(0, 0, 0, 0)");
     }
-    assert.match(await styleOf(".room", "backdropFilter"), /blur/);
+    await dashboard.evaluate((image) => { document.body.style.backgroundImage = image; }, image);
     await glassCard.locator("label.switch").click();
     await dashboard.waitForFunction(() => getComputedStyle(document.body).backgroundColor === "rgb(24, 24, 24)");
     assert.equal(await styleOf(".room", "backdropFilter"), "none");
     assert.ok(await background.isDisabled());
     await glassCard.locator("label.switch").click();
     await background.selectOption("frosted");
-    await dashboard.waitForFunction(() => getComputedStyle(document.documentElement).backgroundImage !== "none");
+    await waitForFrost(30);
+    assert.equal(await styleOf("body", "backgroundImage"), image);
     await dashboard.close();
-    results.push({ name: "Rooms switches live between frosted, transparent and native backgrounds", status: "pass" });
+    results.push({ name: "Rooms switches between two levels of frost and the site's own background", status: "pass" });
     await popupPage.close();
 
     const theaterFixture = await context.newPage();

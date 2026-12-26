@@ -695,18 +695,19 @@ const FEATURE_META = [
     site: "t3lluz",
     category: "appearance",
     title: "Glass background",
-    description: "Use translucent panels over a frosted or transparent background in Classic and Rooms.",
+    description: "Let the page background show through panels in Classic and Rooms.",
     defaultEnabled: true,
     subsettingsKey: "t3lluzGlass",
     subsettings: [
       {
         id: "background",
         type: "select",
-        title: "Background",
-        description: "Transparent clears the page. Standard Chromium still shows a dark tab.",
+        title: "Panel glass",
+        description: "Sheer lets more through. Frosted adds a brighter tint and blurs page images more.",
         options: [
           { value: "frosted", label: "Frosted" },
-          { value: "transparent", label: "Transparent" },
+          // Keep the saved value for users who picked Transparent.
+          { value: "transparent", label: "Sheer" },
         ],
       },
     ],

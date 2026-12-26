@@ -163,7 +163,7 @@ Applies to Search only — Gmail, Docs, and other Google apps are left alone.
 | Mod | What it does | Default |
 |-----|--------------|---------|
 | **Frosted navigation** | Frost the dock and top bar. Mark the active page in mint. | On |
-| **Glass background** | Use translucent panels over a frosted or transparent background in Classic and Rooms. | On |
+| **Glass background** | Let the page background show through panels in Classic and Rooms. | On |
 | **Panel accents** | Match panel borders, widgets and selected tabs to their icon colors. | On |
 | **Focused search** | Blur the dashboard behind search and highlight the selected result. | On |
 
@@ -209,7 +209,7 @@ npm run release -- patch    # bump manifest.json + README, ready to tag
 
 Releases are cut by pushing a `v<version>` tag that matches `manifest.json`; `.github/workflows/release.yml` tests, packages, and publishes the ZIP the updater points at. See [docs/RELEASING.md](docs/RELEASING.md).
 
-Chromium only. On t3lluz.com, **Glass background** works in Classic and Rooms. **Frosted** adds a colored backdrop inside the page. **Transparent** clears the page background. Standard Chromium still shows the tab's own background. Seeing through the window requires browser support.
+Chromium only. On t3lluz.com, **Glass background** clears the solid page color in Classic and Rooms and keeps any existing background image. **Sheer** lets more of the page show through. **Frosted** gives panels a brighter tint and blurs page images more. The browser or window manager controls desktop transparency and blur separately.
 
 Settings sync under `chroModsSettings`.
 

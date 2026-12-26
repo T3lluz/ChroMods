@@ -145,6 +145,48 @@ try {
   }
   console.log("Header hover, focus, settings, player controls and comments passed.");
 
+  // The panel must soften fine stripes, still pass the broad light/dark
+  // regions through, and leave the page image outside the panel sharp.
+  await page.route("https://t3lluz.com/**", route => route.fulfill({
+    contentType: "text/html",
+    body: `<!doctype html><style>
+      body { margin:0; min-height:100vh; background:
+        linear-gradient(90deg, black 33%, transparent 33% 67%, white 67%),
+        repeating-linear-gradient(90deg, black 0 4px, white 4px 8px) }
+      .room, .win { height:200px; --wc:white; --t:white; --bg:#181818 }
+      .ttl h2 { margin:0; height:30px }
+    </style><div id="top"></div><main id="main">
+      <div class="page"><div class="room"></div></div>
+      <div class="ws"><div class="win"><div class="ttl"><h2></h2></div></div></div>
+    </main>`,
+  }));
+  await page.goto("https://t3lluz.com/");
+  const frosted = new Map();
+  for (const [background, radius] of [["frosted", 30], ["transparent", 14]]) {
+    await worker.evaluate(background => chrome.storage.sync.set({ chroModsSettings: {
+      subsettings: { t3lluzGlass: { background } },
+    } }), background);
+    await page.waitForFunction(radius =>
+      getComputedStyle(document.querySelector(".room")).backdropFilter.includes(`blur(${radius}px)`), radius);
+    assert.ok((await range(440, 475)).contrast > 200);
+    for (const [layout, y] of [["Rooms", 95], ["Classic", 295]]) {
+      const dark = await range(120, y);
+      const stripes = await range(440, y);
+      const light = await range(760, y);
+      assert.ok(stripes.contrast < 8 && light.min - dark.max > 20 && dark.min > 32 && light.max < 105,
+        JSON.stringify({ background, layout, dark, stripes, light }));
+      if (background === "frosted") frosted.set(layout, dark.min);
+      else assert.ok(frosted.get(layout) - dark.max >= 20, layout + " frost levels should differ on a plain page");
+      if (layout === "Classic") {
+        const title = await range(440, 210);
+        const midpoint = (light.max + dark.min) / 2;
+        assert.ok(Math.abs(title.min - midpoint) <= 3 && title.contrast === 0,
+          JSON.stringify({ background, dark, title, light }));
+      }
+    }
+    console.log("t3lluz.com panel blur passed", radius);
+  }
+
   // The same stripes behind two moving overlays detect an opaque backing
   // layer. A solid white patch distinguishes genuine blur from a flat fill.
   await worker.evaluate(() => chrome.storage.sync.set({ chroModsSettings: {
