@@ -23,16 +23,33 @@
   color: var(--dim);
 }
 
-.sr-dlg .sr-in:focus-within {
+.scrim:has(> .finder) {
+  backdrop-filter: blur(10px);
+}
+
+.dialog.finder {
+  --ink4: var(--ink2);
+  background: rgb(18 26 31 / 92%);
+  box-shadow: inset 0 0 0 1px rgb(127 239 220 / 32%), 0 16px 60px rgb(0 0 0 / 45%);
+}
+
+.sr-dlg .sr-in:focus-within,
+.finder .find-in:focus-within {
   border-color: #7fefdc;
   box-shadow: 0 0 0 3px rgb(127 239 220 / 12%);
 }
 
-.sr-dlg .sr-row[aria-selected="true"] {
+.finder .find-in:focus-within {
+  outline: 1px solid #7fefdc;
+}
+
+.sr-dlg .sr-row[aria-selected="true"],
+.finder .find-list [aria-selected="true"] > a {
   background: rgb(127 239 220 / 12%);
   box-shadow: inset 3px 0 #7fefdc;
 }
 
-.sr-dlg .sr-row[aria-selected="true"] .sr-ic {
+.sr-dlg .sr-row[aria-selected="true"] .sr-ic,
+.finder .find-list [aria-selected="true"] .find-ic {
   color: #7fefdc;
 }

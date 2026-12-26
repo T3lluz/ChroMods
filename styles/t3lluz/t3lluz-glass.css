@@ -1,0 +1,36 @@
+/* Both layouts paint the canvas. Keep the site's solid colors for charts and dialogs. */
+html:has(body > #bar.bar + #main, body > #top + #main),
+body:has(> #bar.bar + #main, > #top + #main) {
+  background: transparent;
+}
+
+#main .ws .win,
+#main .page :is(.room, .widget) {
+  --chromods-glass: color-mix(in srgb, var(--chromods-accent, #c1d6e4) 12%, transparent);
+  background: linear-gradient(120deg, var(--chromods-glass), transparent 85%), rgb(12 17 26 / 56%);
+  backdrop-filter: blur(24px) saturate(135%);
+}
+
+#main .page {
+  --ink2: #c3cbd5;
+  --ink3: #abb7c5;
+}
+
+#main .ws,
+#main .ws .win {
+  --dim: #bdc6d0;
+  --faint: #a9b6c3;
+  --line: rgb(190 222 255 / 10%);
+}
+
+#main .ws .hm-time {
+  color: var(--fg);
+}
+
+#main .dy-wx .wx-facts li {
+  background: rgb(7 13 28 / 58%);
+}
+
+#main .ws .win > .ttl :is(h2, .tag) {
+  background: #141c26;
+}

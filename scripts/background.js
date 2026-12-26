@@ -83,6 +83,7 @@ const DEFAULT_SETTINGS = {
     "t3lluz-navigation": true,
     "t3lluz-panels": true,
     "t3lluz-search": true,
+    "t3lluz-glass": true,
   },
   subsettings: {
     theater: {
@@ -106,6 +107,7 @@ const DEFAULT_SETTINGS = {
     ytmusicQueue: {
       autoCompact: true,
     },
+    t3lluzGlass: { background: "frosted" },
   },
   sites: {
     youtube: { enabled: true },

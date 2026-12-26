@@ -140,6 +140,7 @@
     "t3lluz-navigation": ["styles/t3lluz/t3lluz-navigation.css"],
     "t3lluz-panels": ["styles/t3lluz/t3lluz-panels.css"],
     "t3lluz-search": ["styles/t3lluz/t3lluz-search.css"],
+    "t3lluz-glass": ["styles/t3lluz/t3lluz-glass.css"],
   };
 
   const FEATURE_SITE = {
@@ -204,6 +205,7 @@
     "t3lluz-navigation": "t3lluz",
     "t3lluz-panels": "t3lluz",
     "t3lluz-search": "t3lluz",
+    "t3lluz-glass": "t3lluz",
   };
 
   const FEED_PARTS = {
@@ -245,6 +247,8 @@
   const DEFAULT_YTMUSIC_QUEUE = {
     autoCompact: true,
   };
+
+  const DEFAULT_T3LLUZ_GLASS = { background: "frosted" };
 
   const DEFAULT_SETTINGS = {
     enabled: true,
@@ -329,6 +333,7 @@
       "t3lluz-navigation": true,
       "t3lluz-panels": true,
       "t3lluz-search": true,
+      "t3lluz-glass": true,
     },
     subsettings: {
       theater: { ...DEFAULT_THEATER },
@@ -336,6 +341,7 @@
       movableLiveChat: { ...DEFAULT_MOVABLE_LIVE_CHAT },
       twitchMovableLiveChat: { ...DEFAULT_TWITCH_MOVABLE_LIVE_CHAT },
       ytmusicQueue: { ...DEFAULT_YTMUSIC_QUEUE },
+      t3lluzGlass: { ...DEFAULT_T3LLUZ_GLASS },
     },
     sites: {
       youtube: { enabled: true },
@@ -422,6 +428,10 @@
         ytmusicQueue: {
           ...DEFAULT_YTMUSIC_QUEUE,
           ...(stored.subsettings?.ytmusicQueue || {}),
+        },
+        t3lluzGlass: {
+          ...DEFAULT_T3LLUZ_GLASS,
+          ...(stored.subsettings?.t3lluzGlass || {}),
         },
       },
     };
@@ -653,6 +663,9 @@
         const featurePaths = FEATURES[id];
         if (featurePaths) {
           for (const path of featurePaths) addPath(path);
+        }
+        if (id === "t3lluz-glass" && merged.subsettings.t3lluzGlass.background !== "transparent") {
+          addPath("styles/t3lluz/t3lluz-backdrop.css");
         }
       }
     }

@@ -764,18 +764,38 @@ test("t3lluz styles target the workspace, its navigation and the search dialog",
 
   const nav = read(style("t3lluz", "t3lluz-navigation.css"));
   assert.match(nav, /#bar \.ws-btn\[aria-current="page"\]/);
-  assert.match(nav, /#dock a\[aria-current="page"\]/);
+  assert.match(nav, /#dock\.dock a\[aria-current="page"\]/);
+  assert.match(nav, /#dock \.dock-in/);
+  assert.match(nav, /#island \.isl-pill/);
   assert.match(nav, /backdrop-filter:\s*blur/);
 
   const panels = read(style("t3lluz", "t3lluz-panels.css"));
   assert.match(panels, /#main \.ws \.win/);
   assert.match(panels, /var\(--wc,/);
   assert.match(panels, /\.tab\[aria-selected="true"\]/);
+  assert.match(panels, /\.room, \.widget/);
+  assert.match(panels, /var\(--t, var\(--page-tone\)\)/);
 
   const search = read(style("t3lluz", "t3lluz-search.css"));
   assert.match(search, /\.scrim:has\(> \.sr-dlg\)/);
   assert.match(search, /\.sr-in:focus-within/);
   assert.match(search, /\.sr-row\[aria-selected="true"\]/);
+  assert.match(search, /\.finder \.find-in:focus-within/);
+  assert.match(search, /\.find-list \[aria-selected="true"\] > a/);
+});
+
+test("t3lluz glass keeps the optional in-page backdrop separate from transparent panels", () => {
+  const glass = read(style("t3lluz", "t3lluz-glass.css"));
+  assert.match(glass, /background:\s*transparent/);
+  assert.match(glass, /backdrop-filter:\s*blur/);
+  assert.doesNotMatch(glass, /--(?:bg|page|room)\s*:/);
+  assert.match(read(style("t3lluz", "t3lluz-backdrop.css")), /radial-gradient/);
+  for (const file of ["scripts/content-script.js", "scripts/background.js"]) {
+    const js = read(file);
+    assert.match(js, /"t3lluz-glass": true/);
+    assert.match(js, /background: "frosted"/);
+  }
+  assert.match(read("scripts/popup.js"), /subsettingsKey: "t3lluzGlass"/);
 });
 
 test("popup assets exist and reference each other", () => {

@@ -124,7 +124,7 @@ async function run() {
     const title = await popupPage.locator(".app-title").textContent();
     assert.match(title ?? "", /ChroMods/);
     assert.equal(await popupPage.locator(".site-chip").count(), siteCount, "Expected a chip for every supported site");
-    for (const id of ["t3lluz-navigation", "t3lluz-panels", "t3lluz-search"]) {
+    for (const id of ["t3lluz-navigation", "t3lluz-panels", "t3lluz-search", "t3lluz-glass"]) {
       assert.ok(await popupPage.locator(`#site-panel-t3lluz input[data-feature="${id}"]`).isChecked());
     }
     assert.equal(await popupPage.locator('.feature-card[data-feature="ytm-sticky-queue"]').count(), 1);
@@ -265,6 +265,9 @@ async function run() {
     results.push({ name: "popup UI and theater subsettings", status: "pass" });
 
     const dashboard = await context.newPage();
+    const glassCard = popupPage.locator('.feature-card[data-feature="t3lluz-glass"]');
+    const background = glassCard.locator('select[data-subsetting="background"]');
+    assert.equal(await background.inputValue(), "frosted");
     await dashboard.route("https://t3lluz.com/**", (route) => route.fulfill({
       contentType: "text/html",
       body: `<header id="bar" class="bar"></header>
@@ -276,14 +279,48 @@ async function run() {
     await dashboard.goto("https://t3lluz.com/");
     await dashboard.waitForFunction(() => getComputedStyle(document.querySelector("#bar")).backdropFilter !== "none");
     const panelSwitch = popupPage.locator('.feature-card[data-feature="t3lluz-panels"] label.switch');
-    assert.match(await dashboard.locator(".win").evaluate((el) => getComputedStyle(el).backgroundImage), /gradient/);
+    const styleOf = (selector, prop) =>
+      dashboard.locator(selector).evaluate((el, name) => getComputedStyle(el)[name], prop);
+    assert.match(await styleOf("html", "backgroundImage"), /radial-gradient/);
+    assert.equal(await styleOf(".win", "borderRadius"), "12px");
     await panelSwitch.click();
-    await dashboard.waitForFunction(() => getComputedStyle(document.querySelector(".win")).backgroundImage === "none");
-    assert.match(await dashboard.locator("#bar").evaluate((el) => getComputedStyle(el).backdropFilter), /blur/);
-    assert.match(await dashboard.locator(".sr-row").evaluate((el) => getComputedStyle(el).boxShadow), /inset/);
+    await dashboard.waitForFunction(() => getComputedStyle(document.querySelector(".win")).borderRadius === "0px");
+    assert.match(await styleOf(".win", "backdropFilter"), /blur/);
+    assert.match(await styleOf("#bar", "backdropFilter"), /blur/);
+    assert.match(await styleOf(".sr-row", "boxShadow"), /inset/);
     await panelSwitch.click();
+    results.push({ name: "Classic panel accents toggle independently of glass, navigation and search", status: "pass" });
+
+    await dashboard.route("https://t3lluz.com/rooms-fixture", (route) => route.fulfill({
+      contentType: "text/html",
+      body: `<style>html, body { background: #181818 }</style>
+        <nav id="dock"><div class="dock-in"></div></nav><div id="top"></div>
+        <main id="main"><section class="page">
+          <div class="room" style="--t: orange"></div><a class="widget"></a>
+        </section></main>
+        <div class="finder"><ul class="find-list"><li aria-selected="true"><a></a></li></ul></div>`,
+    }));
+    await dashboard.goto("https://t3lluz.com/rooms-fixture");
+    await dashboard.waitForFunction(() => getComputedStyle(document.documentElement).backgroundImage !== "none");
+    assert.match(await styleOf(".dock-in", "backdropFilter"), /blur/);
+    assert.match(await styleOf(".room", "boxShadow"), /inset/);
+    assert.match(await styleOf(".widget", "backdropFilter"), /blur/);
+    assert.match(await styleOf(".find-list a", "boxShadow"), /inset/);
+    await background.selectOption("transparent");
+    await dashboard.waitForFunction(() => getComputedStyle(document.documentElement).backgroundImage === "none");
+    for (const selector of ["html", "body"]) {
+      assert.equal(await styleOf(selector, "backgroundColor"), "rgba(0, 0, 0, 0)");
+    }
+    assert.match(await styleOf(".room", "backdropFilter"), /blur/);
+    await glassCard.locator("label.switch").click();
+    await dashboard.waitForFunction(() => getComputedStyle(document.body).backgroundColor === "rgb(24, 24, 24)");
+    assert.equal(await styleOf(".room", "backdropFilter"), "none");
+    assert.ok(await background.isDisabled());
+    await glassCard.locator("label.switch").click();
+    await background.selectOption("frosted");
+    await dashboard.waitForFunction(() => getComputedStyle(document.documentElement).backgroundImage !== "none");
     await dashboard.close();
-    results.push({ name: "t3lluz panel toggle leaves navigation and search enabled", status: "pass" });
+    results.push({ name: "Rooms switches live between frosted, transparent and native backgrounds", status: "pass" });
     await popupPage.close();
 
     const theaterFixture = await context.newPage();

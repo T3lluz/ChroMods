@@ -28,6 +28,22 @@
   color: inherit;
 }
 
+/* Rooms gives both the summary widgets and the larger rooms a --t color. */
+#main .page :is(.room, .widget) {
+  --chromods-accent: var(--t, var(--page-tone));
+  --chromods-edge: 28%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chromods-accent) var(--chromods-edge), transparent);
+}
+
+#main .page :is(.room, .widget):is(:hover, :focus-within, :focus-visible) {
+  --chromods-edge: 60%;
+}
+
+#main .room .seg button:is([aria-checked="true"], [aria-selected="true"]) {
+  background: color-mix(in srgb, var(--chromods-accent) 22%, transparent);
+  color: color-mix(in srgb, var(--chromods-accent) 50%, white);
+}
+
 /* The forecast's fixed columns and gaps need 314px inside the weather panel. */
 @container (width < 314px) {
   #main .dy-wx .wx-facts {

@@ -1,7 +1,11 @@
 #bar.bar,
-#dock.dock {
+#dock.dock,
+#dock .dock-in,
+#island .isl-pill,
+#island .isl-card,
+#top .rbtn.glass {
   --chromods-mint: #7fefdc;
-  background: rgb(13 22 25 / 88%);
+  background: rgb(13 22 25 / 78%);
   backdrop-filter: blur(18px) saturate(140%);
   border-color: rgb(127 239 220 / 20%);
 }
@@ -28,14 +32,40 @@
 
 #bar .mod.find:hover,
 #bar .bar-here,
-#dock a[aria-current="page"] {
+#dock.dock a[aria-current="page"] {
   color: var(--chromods-mint);
 }
 
-#dock a:not([aria-current="page"]) {
+#dock.dock a:not([aria-current="page"]) {
   color: var(--dim);
 }
 
-#dock a[aria-current="page"]::before {
+#dock.dock a[aria-current="page"]::before {
   background: var(--chromods-mint);
+}
+
+/* Rooms moves the same indicator between the side rail and bottom dock. */
+#dock .dock-in,
+#island .isl-pill,
+#island .isl-card,
+#top .rbtn.glass {
+  box-shadow: inset 0 0 0 1px rgb(127 239 220 / 20%), 0 8px 26px rgb(0 0 0 / 30%);
+}
+
+#dock .dk-ind {
+  background: rgb(127 239 220 / 16%);
+  box-shadow: inset 0 0 0 1px rgb(127 239 220 / 32%);
+}
+
+#dock .dk[aria-current="page"] :is(.dk-ic, .dk-l),
+#top .rbtn.glass:hover {
+  color: var(--chromods-mint);
+}
+
+/* The nine labels share one row in the compact Rooms dock. */
+@media (max-width: 390px) {
+  #dock .dk-l {
+    font-size: clamp(10px, 2.8vw, 11px);
+    font-variation-settings: "ROND" 100, "wdth" 75;
+  }
 }

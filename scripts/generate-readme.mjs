@@ -158,7 +158,9 @@ npm run release -- patch    # bump manifest.json + README, ready to tag
 
 Releases are cut by pushing a \`v<version>\` tag that matches \`manifest.json\`; \`.github/workflows/release.yml\` tests, packages, and publishes the ZIP the updater points at. See [docs/RELEASING.md](docs/RELEASING.md).
 
-Chromium only. Zen browser-window transparency is excluded because Chromium cannot expose the chrome backdrop. Settings sync under \`chroModsSettings\`.
+Chromium only. On t3lluz.com, **Glass background** works in Classic and Rooms. **Frosted** adds a colored backdrop inside the page. **Transparent** clears the page background. Standard Chromium still shows the tab's own background. Seeing through the window requires browser support.
+
+Settings sync under \`chroModsSettings\`.
 
 ## License
 
