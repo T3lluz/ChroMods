@@ -100,6 +100,7 @@ async function run() {
           theater: {
             hideHeader: true,
             hoverComments: true,
+            commentsBlur: false,
             commentsSide: "left",
           },
           feed: { columns: "auto" },
@@ -111,12 +112,15 @@ async function run() {
     await popupPage.waitForSelector(".site-panel-other", { timeout: 10000 });
     await expandAllSitePanels(popupPage);
 
-    const featureCards = await popupPage.locator(".feature-card").count();
-    assert.equal(featureCards, 70, "Expected every non-transparency mod across all sites");
+    const counts = await popupPage.evaluate(() => ({ mods: FEATURE_META.length, sites: SITE_META.length }));
+    assert.equal(await popupPage.locator(".feature-card").count(), counts.mods, "Expected a card for every mod");
 
     const title = await popupPage.locator(".app-title").textContent();
     assert.match(title ?? "", /ChroMods/);
-    assert.equal(await popupPage.locator(".site-chip").count(), 10, "Expected a chip for every supported site");
+    assert.equal(await popupPage.locator(".site-chip").count(), counts.sites, "Expected a chip for every supported site");
+    for (const id of ["t3lluz-navigation", "t3lluz-panels", "t3lluz-search"]) {
+      assert.ok(await popupPage.locator(`#site-panel-t3lluz input[data-feature="${id}"]`).isChecked());
+    }
     assert.equal(await popupPage.locator('.feature-card[data-feature="ytm-sticky-queue"]').count(), 1);
     assert.match(await popupPage.locator("#other-sites-title").textContent() ?? "", /Sites/);
     assert.equal(await popupPage.locator('.feature-card[data-feature="gh-no-tab-text"]').count(), 1);
@@ -218,7 +222,7 @@ async function run() {
 
     const theaterCard = popupPage.locator('.feature-card[data-feature="theater-mode"]');
     const theaterSubs = theaterCard.locator(".subsettings .subsetting-row");
-    assert.equal(await theaterSubs.count(), 4, "Expected 4 theater subsettings");
+    assert.equal(await theaterSubs.count(), 5, "Expected 5 theater subsettings");
     assert.equal(await theaterCard.locator(".subsetting-row").filter({ hasText: "Comments background" }).count(), 0);
 
     const feedCard = popupPage.locator('.feature-card[data-feature="feed-layout"]');
@@ -250,6 +254,27 @@ async function run() {
     assert.ok(await theaterCard.locator('select[data-subsetting="commentsSide"]').isDisabled());
 
     results.push({ name: "popup UI and theater subsettings", status: "pass" });
+
+    const dashboard = await context.newPage();
+    await dashboard.route("https://t3lluz.com/**", (route) => route.fulfill({
+      contentType: "text/html",
+      body: `<header id="bar" class="bar"></header>
+        <main id="main"><div class="ws">
+          <section class="win" style="--wc: orange; --bg: #181818"></section>
+        </div></main>
+        <div class="sr-dlg"><button class="sr-row" aria-selected="true"></button></div>`,
+    }));
+    await dashboard.goto("https://t3lluz.com/");
+    await dashboard.waitForFunction(() => getComputedStyle(document.querySelector("#bar")).backdropFilter !== "none");
+    const panelSwitch = popupPage.locator('.feature-card[data-feature="t3lluz-panels"] label.switch');
+    assert.match(await dashboard.locator(".win").evaluate((el) => getComputedStyle(el).backgroundImage), /gradient/);
+    await panelSwitch.click();
+    await dashboard.waitForFunction(() => getComputedStyle(document.querySelector(".win")).backgroundImage === "none");
+    assert.match(await dashboard.locator("#bar").evaluate((el) => getComputedStyle(el).backdropFilter), /blur/);
+    assert.match(await dashboard.locator(".sr-row").evaluate((el) => getComputedStyle(el).boxShadow), /inset/);
+    await panelSwitch.click();
+    await dashboard.close();
+    results.push({ name: "t3lluz panel toggle leaves navigation and search enabled", status: "pass" });
     await popupPage.close();
 
     const theaterFixture = await context.newPage();

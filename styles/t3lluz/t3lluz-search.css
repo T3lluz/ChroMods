@@ -1,0 +1,38 @@
+/* On mobile search already fills the screen. */
+@media (min-width: 721px) {
+  .scrim:has(> .sr-dlg) {
+    backdrop-filter: blur(10px);
+  }
+
+  .sr-dlg > .win.srch {
+    border-radius: 14px;
+    border-color: rgb(127 239 220 / 32%);
+    box-shadow: 0 16px 60px rgb(0 0 0 / 45%);
+  }
+}
+
+.sr-dlg {
+  --faint: #a4a4a4;
+}
+
+.sr-dlg .sr-in {
+  border-radius: 8px;
+}
+
+.sr-dlg .sr-in input::placeholder {
+  color: var(--dim);
+}
+
+.sr-dlg .sr-in:focus-within {
+  border-color: #7fefdc;
+  box-shadow: 0 0 0 3px rgb(127 239 220 / 12%);
+}
+
+.sr-dlg .sr-row[aria-selected="true"] {
+  background: rgb(127 239 220 / 12%);
+  box-shadow: inset 3px 0 #7fefdc;
+}
+
+.sr-dlg .sr-row[aria-selected="true"] .sr-ic {
+  color: #7fefdc;
+}

@@ -3,7 +3,7 @@
 <div align="center">
   <img src="icons/icon.svg" width="72" height="72" alt="ChroMods" />
   <h1>ChroMods</h1>
-  <p>Chrome MV3 theming mods for YouTube, YouTube Music, GitHub, Google Search, Gmail, Gemini, DuckDuckGo, X, Twitch, and ChatGPT.<br/>Styles adapted from <a href="https://github.com/sameerasw/my-internet">my-internet</a>.</p>
+  <p>Chrome MV3 theming mods for YouTube, YouTube Music, GitHub, Google Search, Gmail, Gemini, DuckDuckGo, X, Twitch, ChatGPT, and t3lluz.<br/>Includes styles adapted from <a href="https://github.com/sameerasw/my-internet">my-internet</a>.</p>
   <p>
     <img alt="Version" src="https://img.shields.io/badge/v1.6.0-111111?label=version" />
     <img alt="Manifest V3" src="https://img.shields.io/badge/MV3-4285F4?logo=googlechrome&logoColor=white" />
@@ -25,6 +25,7 @@ The popup detects the active tab and shows that site's mods first. Search the he
 | <img src="docs/sites/x.svg" width="20" height="20" alt="" /> | [X](#x) | 4 | x.com, twitter.com |
 | <img src="docs/sites/twitch.svg" width="20" height="20" alt="" /> | [Twitch](#twitch) | 2 | twitch.tv |
 | <img src="docs/sites/chatgpt.svg" width="20" height="20" alt="" /> | [ChatGPT](#chatgpt) | 12 | chatgpt.com |
+| <img src="docs/sites/t3lluz.svg" width="20" height="20" alt="" /> | [t3lluz](#t3lluz) | 3 | t3lluz.com |
 
 ## Features
 
@@ -151,6 +152,14 @@ Applies to Search only — Gmail, Docs, and other Google apps are left alone.
 | **Reduced motion** | Reduce transitions when the user prefers less motion. | On |
 | **Hide hint** | Hide the ChatGPT can make mistakes disclaimer. | On |
 
+### <img src="docs/sites/t3lluz.svg" width="22" height="22" alt="" /> t3lluz
+
+| Mod | What it does | Default |
+|-----|--------------|---------|
+| **Frosted navigation** | Blur the top bar and mobile dock. Mark the active workspace in mint. | On |
+| **Panel accents** | Tint panels to match their icons and fit the forecast on narrow screens. | On |
+| **Focused search** | Blur the dashboard behind search and highlight the selected result. | On |
+
 ## Install
 
 One command downloads ChroMods into `~/.chromods` (`%LOCALAPPDATA%\ChroMods` on Windows), copies that path to your clipboard, and opens your browser's extensions page:
@@ -163,7 +172,7 @@ curl -fsSL https://raw.githubusercontent.com/T3lluz/ChroMods/main/install.sh | b
 irm https://raw.githubusercontent.com/T3lluz/ChroMods/main/install.ps1 | iex
 ```
 
-Three clicks are left: turn on **Developer mode**, click **Load unpacked**, and paste the path. Then reload any open YouTube, YouTube Music, GitHub, Google Search, Gmail, Gemini, DuckDuckGo, X, Twitch, and ChatGPT tabs.
+Three clicks are left: turn on **Developer mode**, click **Load unpacked**, and paste the path. Then reload any open YouTube, YouTube Music, GitHub, Google Search, Gmail, Gemini, DuckDuckGo, X, Twitch, ChatGPT, and t3lluz tabs.
 
 Prefer doing it by hand? Clone the repo (or download a [release ZIP](https://github.com/T3lluz/ChroMods/releases/latest)) and load that folder unpacked. Set `CHROMODS_DIR` to install somewhere else.
 
@@ -194,4 +203,4 @@ Chromium only. Zen browser-window transparency is excluded because Chromium cann
 
 ## License
 
-MIT — CSS derived from [my-internet](https://github.com/sameerasw/my-internet) (MIT). Dark mode engine from [Dark Reader](https://github.com/darkreader/darkreader) (MIT).
+ChroMods uses the MIT license. It includes styles adapted from [my-internet](https://github.com/sameerasw/my-internet) and the [Dark Reader](https://github.com/darkreader/darkreader) engine, both MIT licensed.
