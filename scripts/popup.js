@@ -24,6 +24,8 @@ const DEFAULT_YTMUSIC_QUEUE = {
   autoCompact: true,
 };
 
+const DEFAULT_T3LLUZ_GLASS = { background: "frosted" };
+
 const THEATER_SUBSETTINGS = [
   {
     id: "hideHeader",
@@ -685,15 +687,36 @@ const FEATURE_META = [
     site: "t3lluz",
     category: "navigation",
     title: "Frosted navigation",
-    description: "Blur the top bar and mobile dock. Mark the active workspace in mint.",
+    description: "Frost the dock and top bar. Mark the active page in mint.",
     defaultEnabled: true,
+  },
+  {
+    id: "t3lluz-glass",
+    site: "t3lluz",
+    category: "appearance",
+    title: "Glass background",
+    description: "Use translucent panels over a frosted or transparent background in Classic and Rooms.",
+    defaultEnabled: true,
+    subsettingsKey: "t3lluzGlass",
+    subsettings: [
+      {
+        id: "background",
+        type: "select",
+        title: "Background",
+        description: "Transparent clears the page. Standard Chromium still shows a dark tab.",
+        options: [
+          { value: "frosted", label: "Frosted" },
+          { value: "transparent", label: "Transparent" },
+        ],
+      },
+    ],
   },
   {
     id: "t3lluz-panels",
     site: "t3lluz",
     category: "appearance",
     title: "Panel accents",
-    description: "Tint panels to match their icons and fit the forecast on narrow screens.",
+    description: "Match panel borders, widgets and selected tabs to their icon colors.",
     defaultEnabled: true,
   },
   {
@@ -726,6 +749,7 @@ const DEFAULT_SETTINGS = {
     movableLiveChat: { ...DEFAULT_MOVABLE_LIVE_CHAT },
     twitchMovableLiveChat: { ...DEFAULT_TWITCH_MOVABLE_LIVE_CHAT },
     ytmusicQueue: { ...DEFAULT_YTMUSIC_QUEUE },
+    t3lluzGlass: { ...DEFAULT_T3LLUZ_GLASS },
   },
 };
 
@@ -884,6 +908,10 @@ async function loadSettings() {
       ytmusicQueue: {
         ...DEFAULT_YTMUSIC_QUEUE,
         ...(storedSettings?.subsettings?.ytmusicQueue || {}),
+      },
+      t3lluzGlass: {
+        ...DEFAULT_T3LLUZ_GLASS,
+        ...(storedSettings?.subsettings?.t3lluzGlass || {}),
       },
     },
   };

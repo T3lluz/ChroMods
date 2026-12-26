@@ -25,7 +25,7 @@ The popup detects the active tab and shows that site's mods first. Search the he
 | <img src="docs/sites/x.svg" width="20" height="20" alt="" /> | [X](#x) | 4 | x.com, twitter.com |
 | <img src="docs/sites/twitch.svg" width="20" height="20" alt="" /> | [Twitch](#twitch) | 3 | twitch.tv |
 | <img src="docs/sites/chatgpt.svg" width="20" height="20" alt="" /> | [ChatGPT](#chatgpt) | 12 | chatgpt.com |
-| <img src="docs/sites/t3lluz.svg" width="20" height="20" alt="" /> | [t3lluz](#t3lluz) | 3 | t3lluz.com |
+| <img src="docs/sites/t3lluz.svg" width="20" height="20" alt="" /> | [t3lluz](#t3lluz) | 4 | t3lluz.com |
 
 ## Features
 
@@ -162,8 +162,9 @@ Applies to Search only — Gmail, Docs, and other Google apps are left alone.
 
 | Mod | What it does | Default |
 |-----|--------------|---------|
-| **Frosted navigation** | Blur the top bar and mobile dock. Mark the active workspace in mint. | On |
-| **Panel accents** | Tint panels to match their icons and fit the forecast on narrow screens. | On |
+| **Frosted navigation** | Frost the dock and top bar. Mark the active page in mint. | On |
+| **Glass background** | Use translucent panels over a frosted or transparent background in Classic and Rooms. | On |
+| **Panel accents** | Match panel borders, widgets and selected tabs to their icon colors. | On |
 | **Focused search** | Blur the dashboard behind search and highlight the selected result. | On |
 
 ## Install
@@ -208,7 +209,9 @@ npm run release -- patch    # bump manifest.json + README, ready to tag
 
 Releases are cut by pushing a `v<version>` tag that matches `manifest.json`; `.github/workflows/release.yml` tests, packages, and publishes the ZIP the updater points at. See [docs/RELEASING.md](docs/RELEASING.md).
 
-Chromium only. Zen browser-window transparency is excluded because Chromium cannot expose the chrome backdrop. Settings sync under `chroModsSettings`.
+Chromium only. On t3lluz.com, **Glass background** works in Classic and Rooms. **Frosted** adds a colored backdrop inside the page. **Transparent** clears the page background. Standard Chromium still shows the tab's own background. Seeing through the window requires browser support.
+
+Settings sync under `chroModsSettings`.
 
 ## License
 

@@ -87,6 +87,7 @@ export const cases = {
   "t3lluz-navigation": ['<header id="bar" class="bar"></header>', "#bar", "backdropFilter", "blur(18px) saturate(1.4)"],
   "t3lluz-panels": ['<main id="main"><div class="ws"><section class="win"></section></div></main>', ".win", "borderRadius", "12px"],
   "t3lluz-search": ['<div class="sr-dlg"><div class="sr-in"></div></div>', ".sr-in", "borderRadius", "8px"],
+  "t3lluz-glass": ['<div id="top"></div><main id="main"><section class="page"><div class="room"></div></section></main>', ".room", "backdropFilter", "blur(24px) saturate(1.35)"],
 };
 
 async function checkGuide(page) {
