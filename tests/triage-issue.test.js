@@ -123,6 +123,22 @@ test("a maintainer can approve a public request with workflow_dispatch", async (
   assert.equal(approved.verdict, "original");
 });
 
+test("a raw GitHub outage falls back to the same upstream files through the Contents API", async () => {
+  const fetchImpl = async (url, { headers }) => {
+    if (url.startsWith("https://raw.githubusercontent.com/")) return new Response(null, { status: 503 });
+    assert.equal(headers.Accept, "application/vnd.github.raw+json");
+    const base = "https://api.github.com/repos/sameerasw/my-internet/contents/";
+    if (url === base + "css-mapping.json?ref=main") {
+      return new Response(JSON.stringify({ "other.css": ["example.com"] }));
+    }
+    assert.equal(url, base + "websites/other.css?ref=main");
+    return new Response(TWITCH_CSS);
+  };
+  const result = await classifyIssue({ title: "[STYLE] example.com" }, { root, manual: true, fetchImpl });
+  assert.equal(result.verdict, "simple");
+  assert.equal(result.upstreamFile, "websites/other.css");
+});
+
 test("a lookup failure is not evidence that a site needs an original style", async () => {
   await assert.rejects(
     classifyIssue({ title: "[STYLE] example.com" }, {

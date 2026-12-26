@@ -107,15 +107,25 @@ function fileNameCandidates(host) {
   return [`${host}.css`, `+${host}.css`, `-${host}.css`];
 }
 
-async function fetchText(url, fetchImpl) {
-  const response = await fetchImpl(url, { headers: { "User-Agent": "ChroMods-issue-triage" } });
+async function fetchText(file, fetchImpl) {
+  const headers = { "User-Agent": "ChroMods-issue-triage", Accept: "application/vnd.github.raw+json" };
+  const get = (url) => fetchImpl(url, { headers, signal: AbortSignal.timeout(10000) });
+  let response;
+  try {
+    response = await get(`${UPSTREAM_RAW}/${file}`);
+  } catch {
+    // A failed raw download can still be available through GitHub's Contents API.
+  }
+  if (!response || response.status === 429 || response.status >= 500) {
+    response = await get(`https://api.github.com/repos/${UPSTREAM_REPO}/contents/${file}?ref=${UPSTREAM_BRANCH}`);
+  }
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Upstream stylesheet lookup failed (HTTP ${response.status})`);
   return response.text();
 }
 
 export async function findUpstreamStyles(host, { fetchImpl = fetch } = {}) {
-  const mappingJson = await fetchText(`${UPSTREAM_RAW}/css-mapping.json`, fetchImpl);
+  const mappingJson = await fetchText("css-mapping.json", fetchImpl);
   let mapped = new Map();
   if (mappingJson) {
     try {
@@ -130,7 +140,7 @@ export async function findUpstreamStyles(host, { fetchImpl = fetch } = {}) {
     const names = mappedFile ? [mappedFile, ...fileNameCandidates(candidate)] : fileNameCandidates(candidate);
     for (const fileName of names) {
       const relative = `websites/${fileName}`;
-      const css = await fetchText(`${UPSTREAM_RAW}/${relative}`, fetchImpl);
+      const css = await fetchText(relative, fetchImpl);
       if (css != null) {
         return {
           host: candidate,
