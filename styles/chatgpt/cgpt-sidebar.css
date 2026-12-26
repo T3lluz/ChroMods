@@ -49,7 +49,6 @@
     background-color 180ms ease,
     border-color 180ms ease,
     box-shadow 180ms ease,
-    backdrop-filter 180ms ease,
     transform 140ms ease !important;
 }
 
@@ -142,8 +141,7 @@ div[class*="pt-(--sidebar-section-first-margin-top)"][class*="tall:sticky"] {
   transition:
     background-color 180ms ease,
     border-color 180ms ease,
-    box-shadow 180ms ease,
-    backdrop-filter 180ms ease !important;
+    box-shadow 180ms ease !important;
 }
 
 /* Tampermonkey mode before scroll: New chat/Search block clean */
@@ -211,4 +209,24 @@ div[class*="pt-(--sidebar-section-first-margin-top)"][class*="tall:sticky"] [dat
   background: var(--cgpt-hover) !important;
   background-color: var(--cgpt-hover) !important;
   box-shadow: inset 0 0 0 1px var(--cgpt-border) !important;
+}
+
+#app-shell-sidebar .sidebar-item:is([aria-current="page"], [aria-current="true"], [data-selected]:not([data-selected="false"])),
+#app-shell-sidebar .sidebar-item[data-state="open"] {
+  background: var(--cgpt-active) !important;
+}
+#app-shell-sidebar .sidebar-item:not(:disabled):not([aria-disabled="true"]):is(:hover, :focus-visible) {
+  background: var(--cgpt-hover) !important;
+}
+#app-shell-sidebar [data-app-action-sidebar-section-toggle]:hover {
+  background: var(--cgpt-hover) !important;
+}
+
+#app-shell-sidebar .sidebar-item {
+  border-radius: 10px !important;
+}
+
+#app-shell-sidebar .sidebar-item:focus-visible {
+  outline: 2px solid var(--cgpt-think-blue) !important;
+  outline-offset: -2px !important;
 }

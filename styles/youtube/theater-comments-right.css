@@ -1,9 +1,9 @@
 /* Theater comments right — mirror the slide-in panel */
 ytd-watch-flexy[theater]:not([fullscreen]) ytd-comments {
-  border-radius: 16px 0 0 16px !important;
+  border-radius: 2em 0 0 2em !important;
   left: auto !important;
   right: 0 !important;
-  transform: translate(calc(100% - var(--ytm-comments-hover-edge, 48px)), -50%) !important;
+  transform: translate(calc(100% - var(--ytm-comments-hover-edge, 24px)), -50%) !important;
 }
 
 ytd-watch-flexy[theater]:not([fullscreen]) ytd-comments:hover,

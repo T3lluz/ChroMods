@@ -47,6 +47,7 @@ In **zeninternet**, YouTube-specific JS (not CSS) lives in `content-script.js` �
    - Drop `@-moz-document` and Firefox-only `scrollbar-width`.
    - Prefer `ytd-watch-flexy[theater]` / `[fullscreen]` over Zen's `[data-title-no-tooltip="…"]` button-title selectors.
    - Use `html[dark]` instead of `prefers-color-scheme` when YouTube already exposes a dark attribute.
+   - Never put `:has()` on `html`, `body`, `ytd-app` or `#content` on YouTube. Chromium re-checks it on every DOM change, and the seek tooltip changes on every pointer move. Match the `chromods-theater`, `-fullscreen`, `-home`, `-search` and `-fs-exiting` attributes that `scripts/content-script.js` keeps on `<html>`.
    - Skip Zen **page/browser transparency** (`yt-Transparency`, transparent video/header backgrounds). Chromium cannot expose the browser chrome backdrop; this project already excludes that on purpose. Drop only transparent page-background *rules*. If a `/* …transparency */` block also has layout, radius, or hide-element CSS, keep those (flatten nested `&` selectors).
 4. Wire the feature:
    - `styles/<site>/<id>.css`
@@ -63,7 +64,9 @@ In **zeninternet**, YouTube-specific JS (not CSS) lives in `content-script.js` �
 
 ## Already ported (do not duplicate)
 
-Theater, immersive search, feed layout, compact/clean/hide side guide, hide filter chips, player blur, fullscreen transition, thumbnail hover, hide distractions, disable ambient mode, better captions, overlay live chat, movable live chat, YouTube TV.
+Theater, immersive search, feed layout, compact/clean/hide side guide, hide filter chips, early New To You chip (`early-new-to-you`), player blur, fullscreen transition, thumbnail hover, hide distractions, disable ambient mode, better captions, overlay live chat, movable live chat, YouTube TV.
+
+YouTube Music also has hover navigation (`ytm-hover`), centered playback (`ytm-centered-player`), floating controls (`ytm-player-bar`) and the mini player (`ytm-immersive-player`).
 
 YouTube Music: sticky queue — docks the player page's `#side-panel` as a right-hand rail while `ytmusic-app-layout` has `player-visible` but not `player-page-open`. The CSS is driven by the `StickyQueue` controller in `scripts/content-script.js`, not by the layout's own attributes: it puts `ytm-queue-docked` / `-collapsed` / `-resizing` / `-animated` on `<html>` and sets `--chromods-ytm-queue-width` inline on `documentElement`, so the rail never flashes at the default width before the stored one loads. The rail resizes by dragging `.ytm-queue-handle` (or arrow keys / Home on it), collapses via `.ytm-queue-toggle`, and auto-collapses when the window has no room for even the narrowest rail beside the guide and a readable browse column — the last of which the popup's `ytmusicQueue.autoCompact` subsetting turns off. Width and collapsed state live in `chrome.storage.local` under `chroModsYtmQueueWidth` / `chroModsYtmQueueCollapsed` and sync across tabs.
 
@@ -83,11 +86,11 @@ X: solid overlays, sticky header, hover sidebars, hide Premium. Applies to `x.co
 
 DuckDuckGo: immersive search, immersive popups, glass surfaces, animations, clean decorations, hide Learn more, hide homepage hero, hide feedback, hide footer. Skip `ddg-Transparency` and `ddg-Transparent Header`.
 
-Twitch: hide footer, movable live chat. Skip `twitch-transparency`.
+Twitch: hide footer, movable live chat, theater layout. Skip `twitch-transparency`.
 
 ChatGPT: sidebar glass, header actions, composer, message bubbles, code panels, flyouts, popovers, library surfaces, decorative splash, fallback, reduced motion, hide hint. Skip `cgpt-transparency`.
 
-Upstream features **not** ported yet (candidates): `yt-early New To You chip`, `yt-Keep player shadow`, `yt-Addon : Viewstats`, `yt-Addon : timed comments`, the rest of `music.youtube.com.css` (hover sidebar, centered player, player bar styling, mini player), Studio (`studio.youtube.com.css`). Transparency variants stay excluded.
+Viewstats, timed comments and Studio remain unported. Transparency variants stay excluded. `yt-Keep player shadow` reverses the gradient removal in the excluded video transparency block.
 
 ## Browser-only behaviour
 
@@ -98,7 +101,7 @@ Some mods cannot be verified by reading the CSS, because Chromium's own cascade 
 - That rail is also parked a viewport below where it belongs, so a `transition` on the docked rule slides it up the screen on every page load. The transitions live behind `ytm-queue-animated`, which `StickyQueue` adds a paint after docking.
 - Polymer builds `ytmusic-app-layout` with `player-visible` already set and then inserts it, so an attribute `MutationObserver` never sees the state arrive. `StickyQueue.scheduleSettle()` re-checks on a few timers and on `yt-navigate-finish`; do not replace it with a document-wide `childList` observer.
 
-Both tests serve a local fixture for the real hostname through Playwright routing, so they run offline with no account. They need `npx playwright install chromium`, and extensions only load in headed Chromium (`xvfb-run` on a headless box). Chromium throttles transitions in a background tab, so bring a page to the front before measuring anything mid-animation.
+Both tests serve a local fixture for the real hostname through Playwright routing, so they run offline with no account. Install the browser with `npx playwright install chromium`. The suites use isolated headless Chromium profiles with the full Chromium channel. Chromium throttles transitions in a background tab, so bring a page to the front before measuring anything mid-animation.
 
 ## GitHub style requests
 

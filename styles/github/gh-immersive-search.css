@@ -5,6 +5,7 @@
     transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.35) !important;
 }
 
+body:has(qbsearch-input.search-expanded, dialog#search-dialog[open]) .application-main,
 body:has(header > .search-expanded) .application-main {
   filter: blur(20px) !important;
   transform: scale(1.05) !important;

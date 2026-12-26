@@ -1,8 +1,8 @@
 /* Theater hover comments — solid slide-in panel scoped to theater mode */
 ytd-watch-flexy[theater]:not([fullscreen]) {
-  --ytm-comments-hover-edge: 48px; /* invisible edge hover zone (2× Zen ~24px) */
-  --ytm-comments-panel-width: clamp(300px, 28vw, 520px);
-  --ytm-comments-panel-height: min(94vh, 920px);
+  --ytm-comments-hover-edge: 24px;
+  --ytm-comments-panel-width: clamp(300px, 40em, 720px);
+  --ytm-comments-panel-height: 90vh;
 }
 
 ytd-watch-flexy[theater]:not([fullscreen]) #columns #secondary {
@@ -11,7 +11,7 @@ ytd-watch-flexy[theater]:not([fullscreen]) #columns #secondary {
 
 /* The guide drawer keeps a 20px edge-swipe hit target pinned to the left of the
    viewport. It wins hit testing over the panel and eats the hover zone. */
-ytd-app:has(ytd-watch-flexy[theater]:not([fullscreen]))
+html[chromods-theater][chromods-theater][chromods-theater] ytd-app
   tp-yt-app-drawer
   > #contentContainer:not([opened])::after {
   display: none !important;
@@ -25,11 +25,11 @@ ytd-watch-flexy[theater]:not([fullscreen]) ytd-comments {
   width: var(--ytm-comments-panel-width) !important;
   height: var(--ytm-comments-panel-height) !important;
   max-width: calc(100vw - var(--ytm-comments-hover-edge)) !important;
-  max-height: 94vh !important;
-  padding: 0 20px 0 16px !important;
+  max-height: max(50vh, calc(100vh - 175px)) !important;
+  padding: 0 2em !important;
   overflow: hidden !important;
   border: none !important;
-  border-radius: 0 16px 16px 0 !important;
+  border-radius: 0 2em 2em 0 !important;
   box-sizing: border-box !important;
   display: flex !important;
   flex-direction: column !important;
@@ -37,8 +37,8 @@ ytd-watch-flexy[theater]:not([fullscreen]) ytd-comments {
   background: transparent !important;
   transform: translate(calc(-100% + var(--ytm-comments-hover-edge)), -50%) !important;
   transition:
-    transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.2s ease !important;
+    transform 0.5s ease-in-out,
+    opacity 0.5s ease-in-out !important;
   /* Keep the closed panel out of layout and paint: entering and leaving theater
      otherwise re-lays out the whole comment tree, which is what makes the
      transition stutter. */
@@ -51,7 +51,6 @@ ytd-watch-flexy[theater]:not([fullscreen]) ytd-comments:hover,
 ytd-watch-flexy[theater]:not([fullscreen]) ytd-comments:focus-within,
 ytd-watch-flexy[theater]:not([fullscreen]) ytd-comments.ytm-comments-interacting {
   content-visibility: visible !important;
-  will-change: transform !important;
 }
 
 ytd-watch-flexy[theater]:not([fullscreen]) ytd-comments.ytm-comments-interacting {

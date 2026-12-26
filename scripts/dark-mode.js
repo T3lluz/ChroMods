@@ -8,11 +8,18 @@
   const DR_FIXES = {};
   const WIPE_MS = 380;
   let wiping = false;
+  const hostKey = chromodsDarkHostFromUrl(location.href);
+  if (!hostKey) return;
   let cachedSites = {};
+  let loading;
+  let fetchProxyReady = false;
+  let revision = 0;
+  let stopWatching;
+  let fallback;
   let lastEngineKey = "";
 
   function currentHost() {
-    return chromodsDarkHostFromUrl(location.href);
+    return hostKey;
   }
 
   function hasEngine() {
@@ -43,7 +50,7 @@
 
   function injectFallback() {
     if (document.querySelector(".darkreader--fallback")) return;
-    const fallback = document.createElement("style");
+    fallback = document.createElement("style");
     fallback.className = FALLBACK_CLASS;
     fallback.media = "screen";
     fallback.textContent = [
@@ -166,14 +173,14 @@
 
   async function wipeFromScreenshot(dataUrl, apply, reverse) {
     if (window !== window.top || prefersReducedMotion() || wiping || !dataUrl) {
-      apply();
+      await apply();
       return;
     }
 
     wiping = true;
     const overlay = makeShotOverlay(dataUrl, reverse);
     try {
-      apply();
+      await apply();
       await frames(2);
       const { radius } = wipeOrigin();
       const animation = overlay.animate(
@@ -214,26 +221,44 @@
     ].join(":");
   }
 
-  function applyDark(enabled, themeOverride) {
-    // Drop the old full-page filter overlay if a prior build left one behind.
-    document.getElementById("chromods-dark-adjust")?.remove();
-    const theme = themeOverride || themeForHost(currentHost());
-    if (!enabled) {
-      writeHint(false);
+  async function applyDark(enabled, themeOverride) {
+    const request = ++revision;
+    const watch = enabled && chromodsDarkSiteConfig(cachedSites, hostKey).skipNativeDark;
+    if (watch && !stopWatching) stopWatching = watchNativeDark();
+    if (!watch && stopWatching) {
+      stopWatching();
+      stopWatching = null;
+    }
+    if (!enabled || shouldSkipNativeDark(hostKey)) {
+      if (lastEngineKey || fallback) writeHint(false);
       lastEngineKey = "";
-      if (hasEngine()) DarkReader.disable();
+      fallback?.remove();
+      fallback = null;
+      if (hasEngine() && DarkReader.isEnabled()) DarkReader.disable();
       return;
     }
-    if (shouldSkipNativeDark(currentHost()) || !hasEngine()) {
-      writeHint(false);
-      lastEngineKey = "";
-      if (hasEngine()) DarkReader.disable();
-      return;
-    }
-    writeHint(true);
+    const theme = themeOverride || themeForHost(hostKey);
     const key = engineThemeKey(theme);
-    if (hasEngine() && DarkReader.isEnabled() && key === lastEngineKey) return;
+    if (key === lastEngineKey && hasEngine() && DarkReader.isEnabled()) return;
+    if (!hasEngine()) {
+      loading ??= nativeSendMessage({ type: "chromods-load-dark" })
+        .catch(() => null)
+        .finally(() => { loading = null; });
+      await loading;
+      if (request !== revision) return;
+      if (!hasEngine() || shouldSkipNativeDark(hostKey)) {
+        fallback?.remove();
+        fallback = null;
+        writeHint(false);
+        return;
+      }
+    }
+    if (!fetchProxyReady) {
+      setupFetchProxy();
+      fetchProxyReady = true;
+    }
     lastEngineKey = key;
+    writeHint(true);
     injectFallback();
     DarkReader.enable(theme, DR_FIXES);
   }
@@ -249,12 +274,14 @@
     applyDark(on, on ? chromodsDarkReaderTheme(cachedSites[host]) : null);
   }
 
-  globalThis.__chromodsApplyDarkTheme = applyIncomingTheme;
 
   async function syncFromStorage() {
     const host = currentHost();
     if (!host) return;
-    cachedSites = await chromodsGetDarkSites();
+    const request = revision;
+    const sites = await chromodsGetDarkSites();
+    if (request !== revision) return;
+    cachedSites = sites;
     applyDark(chromodsIsDarkHostEnabled(cachedSites, host));
   }
 
@@ -265,7 +292,7 @@
     const observer = new MutationObserver(() => {
       if (wiping) return;
       clearTimeout(timer);
-      timer = setTimeout(() => syncFromStorage(), 50);
+      timer = setTimeout(() => applyDark(true), 50);
     });
     const observe = (node) => {
       if (!node || observed.has(node)) return;
@@ -284,12 +311,23 @@
       });
     };
     observe(document.documentElement);
+    const onReady = () => {
+      observe(document.body);
+      if (!wiping) applyDark(true);
+    };
     if (document.body) observe(document.body);
-    else document.addEventListener("DOMContentLoaded", () => observe(document.body), { once: true });
+    else document.addEventListener("DOMContentLoaded", onReady, { once: true });
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      document.removeEventListener("DOMContentLoaded", onReady);
+    };
   }
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!message || typeof message !== "object") return;
+    // A tab message targets every frame. Embedded sites use their own settings.
+    if (window !== window.top) return;
     if (message.type === CHROMODS_DARK_PING) {
       sendResponse({
         ok: true,
@@ -318,11 +356,13 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local" || !changes[CHROMODS_DARK_STORAGE_KEY]) return;
     if (wiping) return;
-    syncFromStorage();
+    const change = changes[CHROMODS_DARK_STORAGE_KEY];
+    const sites = change.newValue?.sites || {};
+    if (JSON.stringify(change.oldValue?.sites?.[hostKey]) === JSON.stringify(sites[hostKey])) return;
+    cachedSites = sites;
+    applyDark(chromodsIsDarkHostEnabled(sites, hostKey));
   });
 
   if (readHint()) injectFallback();
-  setupFetchProxy();
-  watchNativeDark();
   syncFromStorage();
 })();

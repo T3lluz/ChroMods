@@ -1,7 +1,5 @@
 /* x-layout fixes — sticky timeline header offset */
-[data-testid="primaryColumn"] > div > div:first-child,
-[aria-label="Home timeline"] > div:first-child,
-[data-testid="ScrollSnap-SwipeableList"] > div:first-child {
+[data-testid="primaryColumn"] > div > div:first-child:has([role="tablist"]) {
   position: sticky !important;
   top: -50px !important;
 }

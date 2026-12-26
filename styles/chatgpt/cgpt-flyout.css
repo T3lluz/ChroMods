@@ -7,7 +7,6 @@
   -webkit-backdrop-filter: blur(24px) saturate(118%) !important;
   border-left: 1px solid var(--cgpt-border) !important;
   box-shadow: -14px 0 42px rgba(0, 0, 0, 0.1) !important;
-  will-change: backdrop-filter !important;
 }
 
 [data-testid="stage-thread-flyout"] > div,

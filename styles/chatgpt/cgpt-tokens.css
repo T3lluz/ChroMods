@@ -13,10 +13,32 @@
   --cgpt-border-strong: light-dark(rgba(15, 23, 42, 0.18), rgba(255, 255, 255, 0.18)) !important;
   --cgpt-hover: light-dark(rgba(15, 23, 42, 0.055), rgba(255, 255, 255, 0.07)) !important;
   --cgpt-active: light-dark(rgba(15, 23, 42, 0.085), rgba(255, 255, 255, 0.12)) !important;
+  --cgpt-think-blue: light-dark(#2563eb, #60a5fa) !important;
+  --cgpt-think-blue-soft: light-dark(rgba(37, 99, 235, 0.12), rgba(96, 165, 250, 0.18)) !important;
+  --cgpt-think-blue-hover: light-dark(rgba(37, 99, 235, 0.18), rgba(96, 165, 250, 0.24)) !important;
+  --cgpt-think-blue-border: light-dark(rgba(37, 99, 235, 0.32), rgba(96, 165, 250, 0.42)) !important;
+  --cgpt-think-blue-glow: light-dark(rgba(37, 99, 235, 0.16), rgba(96, 165, 250, 0.2)) !important;
   --cgpt-blur: 18px !important;
   --cgpt-blur-strong: 30px !important;
   --cgpt-radius: 16px !important;
   --cgpt-radius-lg: 24px !important;
   --cgpt-shadow: 0 16px 42px rgba(0, 0, 0, 0.19), inset 0 1px 0 rgba(255, 255, 255, 0.09) !important;
   --cgpt-shadow-soft: 0 8px 28px rgba(0, 0, 0, 0.14) !important;
+}
+
+html:is(.dark, [data-theme="dark"]), body:is(.dark, [data-theme="dark"]) {
+  color-scheme: dark !important;
+}
+
+html:is(.light, [data-theme="light"]), body:is(.light, [data-theme="light"]) {
+  color-scheme: light !important;
+}
+
+:root {
+  --cgpt-dot-incoming: light-dark(rgba(255, 255, 255, 0.65), rgba(26, 30, 39, 0.72)) !important;
+  --cgpt-dot-outgoing: light-dark(rgba(205, 239, 250, 0.85), rgba(16, 65, 82, 0.83)) !important;
+  --cgpt-dot-outgoing-text: light-dark(#123345, #e8f8ff) !important;
+  --cgpt-dot-card: light-dark(rgba(255, 255, 255, 0.76), rgba(25, 30, 39, 0.82)) !important;
+  --cgpt-dot-accent: light-dark(rgba(8, 112, 149, 0.27), rgba(103, 210, 248, 0.24)) !important;
+  --cgpt-dot-composer: light-dark(rgba(255, 255, 255, 0.66), rgba(24, 28, 38, 0.58)) !important;
 }

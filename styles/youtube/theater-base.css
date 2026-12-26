@@ -7,11 +7,11 @@ ytd-watch-flexy[theater]:not([fullscreen]) #full-bleed-container {
   top: 0 !important;
 }
 
-ytd-app:has(ytd-watch-flexy[theater]:not([hidden]):not([fullscreen])) {
+html[chromods-theater][chromods-theater][chromods-theater] ytd-app {
   --ytd-toolbar-height: 0px !important;
 }
 
-ytd-app:has(ytd-watch-flexy[theater]:not([hidden]):not([fullscreen])) #page-manager {
+html[chromods-theater][chromods-theater][chromods-theater] ytd-app #page-manager {
   margin: 0 !important;
   padding-left: 0 !important;
   padding-right: 0 !important;
@@ -23,19 +23,21 @@ ytd-watch-flexy[theater]:not([fullscreen]) #panels-full-bleed-container {
 }
 
 /* Fullscreen must ignore the mini-guide rail and any leftover page offset. */
-ytd-app:has(ytd-watch-flexy[fullscreen]) {
+/* In native fullscreen the top layer already bypasses the guide. Changing
+   inherited variables on ytd-app would restyle every comment and suggestion. */
+html[chromods-fullscreen="window"] ytd-app {
   --ytd-toolbar-height: 0px !important;
   --ytd-mini-guide-width: 0px !important;
   --ytd-persistent-guide-width: 0px !important;
 }
 
-ytd-app:has(ytd-watch-flexy[fullscreen]) #page-manager {
+html[chromods-fullscreen] ytd-app #page-manager {
   margin: 0 !important;
   padding: 0 !important;
 }
 
-ytd-app:has(ytd-watch-flexy[fullscreen]) ytd-mini-guide-renderer,
-ytd-app:has(ytd-watch-flexy[fullscreen]) tp-yt-app-drawer:not([opened]) {
+html[chromods-fullscreen] ytd-app ytd-mini-guide-renderer,
+html[chromods-fullscreen] ytd-app tp-yt-app-drawer:not([opened]) {
   display: none !important;
   width: 0 !important;
   min-width: 0 !important;

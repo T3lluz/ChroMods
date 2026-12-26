@@ -1,4 +1,11 @@
 (function () {
+  function getCurrentSiteId() {
+    return matchSiteFromHostname(location.hostname)?.id ?? null;
+  }
+
+  const CURRENT_SITE_ID = getCurrentSiteId();
+  if (!CURRENT_SITE_ID) return;
+
   const STYLE_ID = "chromods-styles";
   const ACCENT_COLOR = "#ff8f6b";
   const SETTINGS_KEY = "chroModsSettings";
@@ -59,6 +66,7 @@
   const FEATURES = {
     "immersive-search": ["styles/youtube/immersive-search.css"],
     "compact-sidebar": ["styles/youtube/compact-sidebar.css"],
+    "early-new-to-you": ["styles/youtube/early-new-to-you.css"],
     "hide-filter-chips": ["styles/youtube/hide-filter-chips.css"],
     "player-blur": ["styles/youtube/player-blur.css"],
     "top-bar-blur": ["styles/youtube/top-bar-blur.css"],
@@ -71,6 +79,10 @@
     "better-captions": ["styles/youtube/better-captions.css"],
     "youtube-tv": ["styles/youtube/youtube-tv.css"],
     "overlay-live-chat": ["styles/youtube/overlay-live-chat.css"],
+    "ytm-hover": ["styles/ytmusic/ytm-hover.css"],
+    "ytm-centered-player": ["styles/ytmusic/ytm-centered-player.css"],
+    "ytm-player-bar": ["styles/ytmusic/ytm-player-bar.css"],
+    "ytm-immersive-player": ["styles/ytmusic/ytm-immersive-player.css"],
     "ytm-sticky-queue": ["styles/ytmusic/ytm-sticky-queue.css"],
     "gh-no-tab-text": ["styles/github/gh-no-tab-text.css"],
     "gh-no-footer": ["styles/github/gh-no-footer.css"],
@@ -83,9 +95,9 @@
     "gh-timeline-badge": ["styles/github/gh-timeline-badge.css"],
     "gh-chip-margin": ["styles/github/gh-chip-margin.css"],
     "gh-remove-borders": ["styles/github/gh-remove-borders.css"],
-    "g-search-zoom": ["styles/google/g-search-zoom.css"],
     "g-glass-effect": ["styles/google/g-glass-effect.css"],
     "g-overlay-fix": ["styles/google/g-overlay-fix.css"],
+    "g-search-zoom": ["styles/google/g-search-zoom.css"],
     "g-shadows-borders": ["styles/google/g-shadows-borders.css"],
     "g-hover": ["styles/google/g-hover.css"],
     "ddg-immersive-search": ["styles/duckduckgo/ddg-immersive-search.css"],
@@ -111,6 +123,7 @@
     "x-layout-fixes": ["styles/x/x-layout-fixes.css"],
     "x-hover": ["styles/x/x-hover.css"],
     "x-no-thanks": ["styles/x/x-no-thanks.css"],
+    "twitch-theater": ["styles/twitch/twitch-theater.css"],
     "twitch-no-footer": ["styles/twitch/twitch-no-footer.css"],
     "cgpt-sidebar": ["styles/chatgpt/cgpt-tokens.css", "styles/chatgpt/cgpt-sidebar.css"],
     "cgpt-page-header": ["styles/chatgpt/cgpt-tokens.css", "styles/chatgpt/cgpt-page-header.css"],
@@ -130,6 +143,10 @@
   };
 
   const FEATURE_SITE = {
+    "ytm-hover": "ytmusic",
+    "ytm-centered-player": "ytmusic",
+    "ytm-player-bar": "ytmusic",
+    "ytm-immersive-player": "ytmusic",
     "ytm-sticky-queue": "ytmusic",
     "gh-no-tab-text": "github",
     "gh-no-footer": "github",
@@ -170,6 +187,7 @@
     "x-layout-fixes": "x",
     "x-hover": "x",
     "x-no-thanks": "x",
+    "twitch-theater": "twitch",
     "twitch-no-footer": "twitch",
     "cgpt-sidebar": "chatgpt",
     "cgpt-page-header": "chatgpt",
@@ -235,6 +253,7 @@
       "theater-mode": true,
       "feed-layout": true,
       "compact-sidebar": true,
+      "early-new-to-you": false,
       "hide-filter-chips": true,
       "player-blur": true,
       "top-bar-blur": true,
@@ -248,6 +267,10 @@
       "youtube-tv": false,
       "overlay-live-chat": false,
       "movable-live-chat": false,
+      "ytm-hover": false,
+      "ytm-centered-player": false,
+      "ytm-player-bar": false,
+      "ytm-immersive-player": false,
       "ytm-sticky-queue": true,
       "gh-no-tab-text": true,
       "gh-no-footer": true,
@@ -288,6 +311,7 @@
       "x-layout-fixes": true,
       "x-hover": false,
       "x-no-thanks": true,
+      "twitch-theater": false,
       "twitch-no-footer": true,
       "twitch-movable-live-chat": false,
       "cgpt-sidebar": true,
@@ -330,8 +354,13 @@
 
   let styleEl = null;
   let observer = null;
+  let waitingForHead = false;
   let applyGeneration = 0;
+  let lastAppliedCssKey = null;
+  let lastAppliedCss = "";
   const cssCache = new Map();
+  const cssInFlight = new Map();
+  let cachedSiteFeatureIds = null;
 
   function migrateTheater(theater = {}) {
     const migrated = { ...DEFAULT_THEATER };
@@ -341,10 +370,14 @@
     return migrated;
   }
 
+  function isValidChatBackground(value) {
+    return value === "solid" || value === "soft" || value === "translucent";
+  }
+
   function migrateMovableLiveChat(movable = {}, defaults = DEFAULT_MOVABLE_LIVE_CHAT) {
     const migrated = { ...defaults };
     if ("chatOnly" in movable) migrated.chatOnly = Boolean(movable.chatOnly);
-    if (["solid", "soft", "translucent"].includes(movable.background)) {
+    if (isValidChatBackground(movable.background)) {
       migrated.background = movable.background;
     } else if ("translucent" in movable) {
       migrated.background = movable.translucent === false ? "solid" : "translucent";
@@ -354,6 +387,7 @@
 
   function mergeSettings(stored = {}) {
     const features = { ...DEFAULT_SETTINGS.features, ...(stored.features || {}) };
+    if (features["early-new-to-you"]) features["hide-filter-chips"] = false;
     if (features["hide-side-guide"]) features["compact-sidebar"] = false;
     if (features["movable-live-chat"]) features["overlay-live-chat"] = false;
 
@@ -408,8 +442,19 @@
     return "youtube";
   }
 
-  function getCurrentSiteId() {
-    return matchSiteFromHostname(location.hostname)?.id ?? null;
+  function getSiteFeatureIds(siteId) {
+    if (cachedSiteFeatureIds && cachedSiteFeatureIds.siteId === siteId) {
+      return cachedSiteFeatureIds.ids;
+    }
+    const ids = [];
+    for (const id of Object.keys(FEATURES)) {
+      if (getFeatureSite(id) === siteId) ids.push(id);
+    }
+    if (siteId === "youtube") {
+      ids.push("theater-mode", "feed-layout");
+    }
+    cachedSiteFeatureIds = { siteId, ids };
+    return ids;
   }
 
   function isCurrentSiteEnabled(merged, siteId) {
@@ -428,46 +473,116 @@
     return styleEl;
   }
 
+  function removeStyleEl() {
+    if (!styleEl) return;
+    if (styleEl.textContent) styleEl.textContent = "";
+    styleEl.remove();
+  }
+
   function ensureLastInHead() {
     const head = document.head || document.documentElement;
+    if (!head) return;
     const el = getStyleEl();
-    if (head.lastChild !== el) {
+    if (el.parentNode !== head || head.lastChild !== el) {
       head.appendChild(el);
     }
+  }
+
+  function isExternalStylesheetNode(node) {
+    if (!node || node.nodeType !== 1 || node === styleEl) return false;
+    const tag = node.tagName?.toUpperCase();
+    if (tag === "STYLE") {
+      return (
+        node.id !== STYLE_ID &&
+        node.id !== MOVABLE_CHAT_STYLE_ID &&
+        node.id !== TWITCH_MOVABLE_CHAT_STYLE_ID
+      );
+    }
+    if (tag === "LINK") {
+      const rel = node.rel || node.getAttribute?.("rel") || "";
+      return /\bstylesheet\b/i.test(rel);
+    }
+    return false;
+  }
+
+  function onHeadReady() {
+    waitingForHead = false;
+    if (!lastAppliedCss) return;
+    ensureLastInHead();
+    startObserver();
   }
 
   function startObserver() {
     if (observer) return;
     if (!document.head) {
-      document.addEventListener("DOMContentLoaded", startObserver, { once: true });
+      if (!waitingForHead) {
+        waitingForHead = true;
+        document.addEventListener("DOMContentLoaded", onHeadReady, { once: true });
+      }
       return;
     }
     const head = document.head;
+    if (styleEl && styleEl.parentNode !== head) {
+      head.appendChild(styleEl);
+    }
+    const FOLLOWING = typeof Node !== "undefined" ? Node.DOCUMENT_POSITION_FOLLOWING : 4;
     observer = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        if (!mutation.addedNodes.length) continue;
-        const addedOurs = Array.from(mutation.addedNodes).some(
-          (node) => node.id === STYLE_ID
-        );
-        if (!addedOurs) {
-          ensureLastInHead();
-          break;
+      if (!styleEl || !lastAppliedCss) return;
+      if (styleEl.parentNode !== head) {
+        head.appendChild(styleEl);
+        return;
+      }
+      for (let i = 0; i < mutations.length; i++) {
+        const added = mutations[i].addedNodes;
+        for (let j = 0; j < added.length; j++) {
+          const node = added[j];
+          if (!isExternalStylesheetNode(node)) continue;
+          if (
+            typeof styleEl.compareDocumentPosition !== "function" ||
+            (styleEl.compareDocumentPosition(node) & FOLLOWING) !== 0
+          ) {
+            head.appendChild(styleEl);
+            return;
+          }
         }
       }
     });
     observer.observe(head, { childList: true });
   }
 
-  async function loadCssFile(path) {
+  function stopObserver() {
+    if (waitingForHead) {
+      waitingForHead = false;
+      document.removeEventListener("DOMContentLoaded", onHeadReady);
+    }
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+  }
+
+  function loadCssFile(path) {
     if (cssCache.has(path)) {
-      return cssCache.get(path);
+      return Promise.resolve(cssCache.get(path));
+    }
+    if (cssInFlight.has(path)) {
+      return cssInFlight.get(path);
     }
 
     const url = chrome.runtime.getURL(path);
-    const response = await fetch(url);
-    const css = response.ok ? await response.text() : "";
-    if (response.ok) cssCache.set(path, css);
-    return css;
+    const pending = fetch(url)
+      .then((response) => {
+        if (!response.ok) return "";
+        return response.text().then((css) => {
+          cssCache.set(path, css);
+          return css;
+        });
+      })
+      .finally(() => {
+        cssInFlight.delete(path);
+      });
+    cssInFlight.set(path, pending);
+    return pending;
   }
 
   function getFeedColumnsCss(columns = "auto") {
@@ -485,23 +600,14 @@
 }`;
   }
 
-  async function loadFeedLayoutCss(feed = DEFAULT_FEED) {
-    const chunks = await Promise.all(
-      [FEED_PARTS.compact, FEED_PARTS.grid].map(loadCssFile)
-    );
-    const columnOverride = getFeedColumnsCss(feed.columns ?? "auto");
-
-    return [chunks.join("\n\n"), columnOverride].filter(Boolean).join("\n\n");
-  }
-
-  function getTheaterPaths(theater = DEFAULT_THEATER) {
+  function getTheaterPaths(theater = DEFAULT_THEATER, topBarBlur = false) {
     const paths = [THEATER_PARTS.base];
 
     if (theater.hideHeader !== false) {
       paths.push(THEATER_PARTS.hideHeader);
     }
 
-    if (theater.headerBlur !== false) {
+    if (theater.headerBlur || topBarBlur) {
       paths.push(THEATER_PARTS.headerBlur);
     }
 
@@ -520,20 +626,39 @@
     return paths;
   }
 
-  async function loadFeatureCss(featureId, settings) {
-    if (featureId === "theater-mode") {
-      const paths = getTheaterPaths(settings.subsettings?.theater);
-      const chunks = await Promise.all(paths.map(loadCssFile));
-      return chunks.join("\n\n");
+  function collectSiteCssPlan(siteId, merged) {
+    if (!isCurrentSiteEnabled(merged, siteId)) {
+      return { paths: [], extraCss: "", key: "" };
+    }
+    const paths = [];
+    const seen = new Set();
+    let extraCss = "";
+    const addPath = (path) => {
+      if (seen.has(path)) return;
+      seen.add(path);
+      paths.push(path);
+    };
+
+    for (const id of getSiteFeatureIds(siteId)) {
+      if (merged.features?.[id] === false) continue;
+      if (id === "theater-mode") {
+        for (const path of getTheaterPaths(merged.subsettings?.theater, merged.features["top-bar-blur"])) {
+          addPath(path);
+        }
+      } else if (id === "feed-layout") {
+        addPath(FEED_PARTS.compact);
+        addPath(FEED_PARTS.grid);
+        extraCss = getFeedColumnsCss(merged.subsettings?.feed?.columns ?? "auto");
+      } else {
+        const featurePaths = FEATURES[id];
+        if (featurePaths) {
+          for (const path of featurePaths) addPath(path);
+        }
+      }
     }
 
-    if (featureId === "feed-layout") {
-      return loadFeedLayoutCss(settings.subsettings?.feed);
-    }
-
-    const paths = FEATURES[featureId] || [];
-    const chunks = await Promise.all(paths.map(loadCssFile));
-    return chunks.join("\n\n");
+    const key = extraCss ? `${paths.join("\0")}\x01${extraCss}` : paths.join("\0");
+    return { paths, extraCss, key };
   }
 
   /* Watch-state notifications.
@@ -547,18 +672,26 @@
   const WATCH_SETTLE_DELAYS = [300, 900, 2000];
   const watchStateListeners = new Set();
   let watchStateObserver = null;
-  let watchStateNotifyQueued = false;
+  let watchStateNotifyFrame = 0;
   let watchSettleTimers = [];
+  let cachedWatchFlexy = null;
+
+  function getWatchFlexy() {
+    if (cachedWatchFlexy?.isConnected && !cachedWatchFlexy.hasAttribute("hidden")) {
+      return cachedWatchFlexy;
+    }
+    cachedWatchFlexy = document.querySelector("ytd-watch-flexy:not([hidden])");
+    return cachedWatchFlexy;
+  }
 
   function notifyWatchStateListeners() {
-    watchStateNotifyQueued = false;
+    watchStateNotifyFrame = 0;
     for (const listener of [...watchStateListeners]) listener();
   }
 
   function queueWatchStateNotify() {
-    if (watchStateNotifyQueued || !watchStateListeners.size) return;
-    watchStateNotifyQueued = true;
-    requestAnimationFrame(notifyWatchStateListeners);
+    if (watchStateNotifyFrame || !watchStateListeners.size) return;
+    watchStateNotifyFrame = requestAnimationFrame(notifyWatchStateListeners);
   }
 
   function clearWatchSettleTimers() {
@@ -574,9 +707,19 @@
     );
   }
 
+  function onWatchStateMutations(mutations) {
+    for (let i = 0; i < mutations.length; i++) {
+      const tag = mutations[i].target?.tagName?.toUpperCase();
+      if (tag === "YTD-WATCH-FLEXY" || tag === "YTD-APP") {
+        queueWatchStateNotify();
+        return;
+      }
+    }
+  }
+
   function startWatchStateObserver() {
     if (watchStateObserver) return;
-    watchStateObserver = new MutationObserver(queueWatchStateNotify);
+    watchStateObserver = new MutationObserver(onWatchStateMutations);
     watchStateObserver.observe(document.documentElement, {
       attributes: true,
       subtree: true,
@@ -584,6 +727,9 @@
     });
     window.addEventListener("yt-navigate-finish", scheduleWatchStateSettle);
     window.addEventListener("yt-page-data-updated", scheduleWatchStateSettle);
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", scheduleWatchStateSettle, { once: true });
+    }
   }
 
   function stopWatchStateObserver() {
@@ -591,13 +737,24 @@
     watchStateObserver = null;
     window.removeEventListener("yt-navigate-finish", scheduleWatchStateSettle);
     window.removeEventListener("yt-page-data-updated", scheduleWatchStateSettle);
+    document.removeEventListener("DOMContentLoaded", scheduleWatchStateSettle);
     clearWatchSettleTimers();
+    if (watchStateNotifyFrame) {
+      cancelAnimationFrame(watchStateNotifyFrame);
+      watchStateNotifyFrame = 0;
+    }
+    cachedWatchFlexy = null;
   }
 
   function addWatchStateListener(listener) {
+    const first = watchStateListeners.size === 0;
     watchStateListeners.add(listener);
     startWatchStateObserver();
-    scheduleWatchStateSettle();
+    if (first || !watchSettleTimers.length) {
+      scheduleWatchStateSettle();
+    } else {
+      queueWatchStateNotify();
+    }
   }
 
   function removeWatchStateListener(listener) {
@@ -605,21 +762,141 @@
     if (!watchStateListeners.size) stopWatchStateObserver();
   }
 
+  /* Page state for the stylesheets.
+     `ytd-app:has(ytd-watch-flexy[theater])` and friends made Chromium re-check
+     the whole page on every DOM change. YouTube rewrites the seek tooltip on
+     each pointer move, so scrubbing restyled hundreds of elements per frame.
+     Mirror the few states the mods need onto <html> and match those instead.
+     Attribute observers run before the next paint, so nothing flashes. */
+  const PAGE_STATE_ATTRIBUTES = ["theater", "fullscreen", "hidden", "page-subtype"];
+  const SEARCH_ACTIVE_SELECTOR =
+    ".ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus";
+  let pageStateEnabled = false;
+  let pageStateObserver = null;
+  let pageManagerFinder = null;
+  let searchBoxObserver = null;
+  let observedSearchBox = null;
+
+  function setRootState(name, value) {
+    const root = document.documentElement;
+    const next = value === true ? "" : value;
+    if (!value) {
+      if (root.hasAttribute(name)) root.removeAttribute(name);
+    } else if (root.getAttribute(name) !== next) {
+      root.setAttribute(name, next);
+    }
+  }
+
+  function syncPageState() {
+    if (!pageStateEnabled) return;
+    const pages = document.getElementById("page-manager")?.children ?? [];
+    let theater = false;
+    let fullscreen = false;
+    let home = false;
+    for (const page of pages) {
+      const tag = page.tagName;
+      if (tag === "YTD-WATCH-FLEXY") {
+        const full = page.hasAttribute("fullscreen");
+        fullscreen ||= full;
+        theater ||= !full && page.hasAttribute("theater") && !page.hasAttribute("hidden");
+      } else if (tag === "YTD-BROWSE") {
+        home ||= page.getAttribute("page-subtype") === "home" && !page.hasAttribute("hidden");
+      }
+    }
+    setRootState("chromods-theater", theater);
+    setRootState("chromods-home", home);
+    setRootState("chromods-fullscreen", fullscreen && (document.fullscreenElement ? "native" : "window"));
+  }
+
+  // Leaving native fullscreen, YouTube drops [fullscreen] in the same event.
+  // Waiting for that skips a restyle of the whole page in between.
+  function onPageFullscreenChange() {
+    if (document.fullscreenElement) syncPageState();
+    else requestAnimationFrame(syncPageState);
+  }
+
+  function observePages(pageManager) {
+    pageStateObserver.observe(pageManager, { childList: true });
+    for (const page of pageManager.children) {
+      pageStateObserver.observe(page, { attributes: true, attributeFilter: PAGE_STATE_ATTRIBUTES });
+    }
+  }
+
+  function attachPageManager() {
+    const pageManager = document.getElementById("page-manager");
+    if (!pageManager) return false;
+    pageManagerFinder?.disconnect();
+    pageManagerFinder = null;
+    pageStateObserver = new MutationObserver((mutations) => {
+      if (mutations.some((mutation) => mutation.type === "childList")) observePages(pageManager);
+      syncPageState();
+    });
+    observePages(pageManager);
+    syncPageState();
+    return true;
+  }
+
+  function syncSearchState() {
+    if (!pageStateEnabled) return;
+    const searchBox = document.querySelector("yt-searchbox");
+    const inputBox = searchBox?.querySelector(".ytSearchboxComponentInputBox") ?? null;
+    if (inputBox !== observedSearchBox) {
+      searchBoxObserver?.disconnect();
+      observedSearchBox = inputBox;
+      if (inputBox) {
+        searchBoxObserver ??= new MutationObserver(syncSearchState);
+        searchBoxObserver.observe(inputBox, { attributes: true, attributeFilter: ["class"] });
+      }
+    }
+    setRootState("chromods-search", Boolean(searchBox?.querySelector(SEARCH_ACTIVE_SELECTOR)));
+  }
+
+  function setPageStateEnabled(enabled) {
+    if (enabled === pageStateEnabled) return;
+    pageStateEnabled = enabled;
+    const method = enabled ? "addEventListener" : "removeEventListener";
+    document[method]("focus", syncSearchState, true);
+    document[method]("blur", syncSearchState, true);
+    document[method]("fullscreenchange", onPageFullscreenChange, true);
+
+    if (enabled) {
+      syncSearchState();
+      if (!attachPageManager()) {
+        pageManagerFinder = new MutationObserver(attachPageManager);
+        pageManagerFinder.observe(document.documentElement, { childList: true, subtree: true });
+      }
+      return;
+    }
+
+    pageManagerFinder?.disconnect();
+    pageStateObserver?.disconnect();
+    searchBoxObserver?.disconnect();
+    pageManagerFinder = pageStateObserver = observedSearchBox = null;
+    for (const name of ["search", "theater", "home", "fullscreen"]) setRootState(`chromods-${name}`, false);
+  }
+
   let theaterLayoutSyncEnabled = false;
   let theaterLayoutTarget = null;
-  let theaterLayoutState = null;
+  let theaterLayoutState = false;
+  let playerResizeFrame = 0;
 
   function signalPlayerResize() {
     // One dispatch per real state change: YouTube's resize handler re-measures
     // the entire watch page, so repeats land as dropped frames mid-transition.
-    requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+    if (playerResizeFrame) return;
+    playerResizeFrame = requestAnimationFrame(() => {
+      playerResizeFrame = 0;
+      window.dispatchEvent(new Event("resize"));
+    });
   }
 
   function syncTheaterLayout() {
-    const target = document.querySelector("ytd-watch-flexy");
+    const target = getWatchFlexy();
     const isTheater = Boolean(target?.hasAttribute("theater"));
+    const targetChanged = target !== theaterLayoutTarget;
     const stateChanged =
-      target !== theaterLayoutTarget || isTheater !== theaterLayoutState;
+      (targetChanged && (isTheater || theaterLayoutState)) ||
+      isTheater !== theaterLayoutState;
 
     theaterLayoutTarget = target;
     theaterLayoutState = isTheater;
@@ -632,10 +909,11 @@
     theaterLayoutSyncEnabled = enabled;
 
     if (!enabled) {
+      const wasTheater = theaterLayoutState;
       removeWatchStateListener(syncTheaterLayout);
       theaterLayoutTarget = null;
-      theaterLayoutState = null;
-      signalPlayerResize();
+      theaterLayoutState = false;
+      if (wasTheater) signalPlayerResize();
       return;
     }
 
@@ -646,27 +924,49 @@
     constructor() {
       this.enabled = false;
       this.chat = null;
+      this.chatIframe = null;
+      this.compactBtn = null;
+      this.styleEl = null;
       this.position = null;
       this.opacity = LIVE_CHAT_DEFAULT_OPACITY;
       this.compact = false;
       this.background = "solid";
       this.resizeSide = "right";
       this.listening = false;
+      this.interacting = false;
+      this.inTheater = false;
+      this.hasInlinePosition = false;
+      this.lastCompactBtnState = null;
+      this.lastAppliedRect = null;
+      this.lastAppliedOpacity = null;
+      this.lastAppliedIframeCss = null;
+      this.lastBounds = null;
       this.iframeObserver = null;
+      this.resizeFrame = 0;
+      this.opacitySaveTimer = 0;
+      this.activeInteractionCleanup = null;
       this.onWatchStateChange = () => this.sync();
-      this.onResize = () => this.constrainToViewport();
-      this.onMouseEnter = () => this.syncChrome();
-      this.onMouseLeave = () => this.syncChrome();
+      this.onResize = () => this.queueConstrainToViewport();
+      this.onMouseEnter = () => {
+        if (this.compact) this.syncChrome();
+      };
+      this.onMouseLeave = () => {
+        if (this.compact) this.syncChrome();
+      };
+      this.onIframeLoad = () => {
+        this.lastAppliedIframeCss = null;
+        this.syncChrome();
+      };
     }
 
     async setEnabled(enabled, options = {}) {
       const nextCompact = options.chatOnly === true;
-      const nextBackground = ["solid", "soft", "translucent"].includes(options.background)
+      const nextBackground = isValidChatBackground(options.background)
         ? options.background
         : "solid";
 
       if (enabled === this.enabled) {
-        if (enabled) {
+        if (enabled && (this.compact !== nextCompact || this.background !== nextBackground)) {
           this.compact = nextCompact;
           this.background = nextBackground;
           this.sync();
@@ -742,7 +1042,7 @@
       if (this.listening) return;
       this.listening = true;
       addWatchStateListener(this.onWatchStateChange);
-      window.addEventListener("resize", this.onResize);
+      window.addEventListener("resize", this.onResize, { passive: true });
     }
 
     stopListening() {
@@ -750,10 +1050,43 @@
       this.listening = false;
       removeWatchStateListener(this.onWatchStateChange);
       window.removeEventListener("resize", this.onResize);
+      if (this.resizeFrame) {
+        cancelAnimationFrame(this.resizeFrame);
+        this.resizeFrame = 0;
+      }
+      this.flushOpacitySave();
+    }
+
+    queueConstrainToViewport() {
+      if (this.resizeFrame || !this.chat || !this.inTheater) return;
+      this.resizeFrame = requestAnimationFrame(() => {
+        this.resizeFrame = 0;
+        this.constrainToViewport();
+      });
+    }
+
+    scheduleOpacitySave() {
+      if (this.opacitySaveTimer) clearTimeout(this.opacitySaveTimer);
+      this.opacitySaveTimer = setTimeout(() => {
+        this.opacitySaveTimer = 0;
+        chrome.storage.local.set({ [LIVE_CHAT_OPACITY_KEY]: this.opacity });
+      }, 250);
+    }
+
+    flushOpacitySave() {
+      if (!this.opacitySaveTimer) return;
+      clearTimeout(this.opacitySaveTimer);
+      this.opacitySaveTimer = 0;
+      chrome.storage.local.set({ [LIVE_CHAT_OPACITY_KEY]: this.opacity });
     }
 
     injectStyles() {
-      if (document.getElementById(MOVABLE_CHAT_STYLE_ID)) return;
+      if (this.styleEl?.isConnected) return;
+      const existing = document.getElementById(MOVABLE_CHAT_STYLE_ID);
+      if (existing) {
+        this.styleEl = existing;
+        return;
+      }
       const style = document.createElement("style");
       style.id = MOVABLE_CHAT_STYLE_ID;
       style.textContent = `
@@ -767,9 +1100,9 @@
           margin: 0 !important;
           overflow: hidden !important;
           border: 1px solid rgba(255,255,255,.12) !important;
-          border-radius: 14px !important;
+          border-radius: 12px !important;
           background: var(--yt-spec-base-background, #0f0f0f) !important;
-          box-shadow: 0 14px 50px rgba(0,0,0,.5) !important;
+          box-shadow: 0 4px 20px rgba(0,0,0,.5) !important;
           transform: none !important;
           opacity: 1 !important;
           transition:
@@ -819,7 +1152,14 @@
           outline: none !important;
           background: transparent !important;
         }
+        #chat.ytm-movable-chat:not(.ytm-chat-compact):not(:hover, :focus-within, .ytm-chat-interacting) iframe {
+          margin-top: -50px !important;
+          height: calc(100% + 50px) !important;
+          opacity: .95 !important;
+        }
         #chat .ytm-chat-toolbar {
+          position: relative;
+          z-index: 1;
           display: none;
           flex: 0 0 auto;
           align-items: stretch;
@@ -844,13 +1184,13 @@
         }
         #chat .ytm-chat-drag-handle {
           flex: 1 1 auto;
-          height: 14px;
+          height: 12px;
           cursor: grab;
           touch-action: none;
           border-radius: 8px;
-          background: linear-gradient(90deg, transparent, ${ACCENT_COLOR}99, transparent);
-          opacity: .55;
-          transition: opacity .18s ease;
+          background: rgba(249,135,100,.4);
+          opacity: 0;
+          transition: opacity .3s ease;
         }
         #chat.ytm-movable-chat:hover .ytm-chat-drag-handle,
         #chat.ytm-movable-chat.ytm-chat-interacting .ytm-chat-drag-handle {
@@ -912,12 +1252,21 @@
         }
       `;
       (document.head || document.documentElement).appendChild(style);
+      this.styleEl = style;
     }
 
     sync() {
-      if (!this.enabled) return;
-      const chat = document.querySelector("ytd-watch-flexy #chat");
-      if (!chat) return;
+      if (!this.enabled || this.interacting) return;
+      const flexy = getWatchFlexy();
+      const chat =
+        this.chat?.isConnected && flexy?.contains(this.chat)
+          ? this.chat
+          : flexy?.querySelector("#chat") || null;
+      if (!chat) {
+        if (this.chat && !this.chat.isConnected) this.detachChat();
+        this.inTheater = false;
+        return;
+      }
 
       if (this.chat !== chat) {
         this.detachChat();
@@ -925,7 +1274,8 @@
         this.setupChat();
       }
 
-      const inTheater = Boolean(document.querySelector("ytd-watch-flexy[theater]"));
+      const inTheater = Boolean(flexy?.hasAttribute("theater"));
+      this.inTheater = inTheater;
       this.chat.classList.toggle("ytm-movable-chat", inTheater);
       this.chat.classList.toggle("ytm-chat-compact", inTheater && this.compact);
       this.chat.classList.toggle("ytm-chat-bg-soft", inTheater && this.background === "soft");
@@ -960,6 +1310,8 @@
       compactBtn.innerHTML =
         '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 3.2h9.6a1.3 1.3 0 0 1 1.3 1.3v5.2a1.3 1.3 0 0 1-1.3 1.3H7.1L4.4 13.4V11H3.2a1.3 1.3 0 0 1-1.3-1.3V4.5a1.3 1.3 0 0 1 1.3-1.3z"/><path d="M5 6.4h6.2M5 8.8h4.2"/></svg>';
       toolbar.appendChild(compactBtn);
+      this.compactBtn = compactBtn;
+      this.lastCompactBtnState = null;
       this.chat.prepend(toolbar);
       this.applyCompactButton();
 
@@ -982,16 +1334,14 @@
       dragHandle.addEventListener(
         "wheel",
         (event) => {
-          if (!this.chat.classList.contains("ytm-movable-chat")) return;
+          if (!this.chat?.classList.contains("ytm-movable-chat")) return;
           event.preventDefault();
           this.opacity = Math.max(
             0.25,
             Math.min(1, this.opacity + (event.deltaY < 0 ? 0.05 : -0.05))
           );
           this.applyOpacity();
-          chrome.storage.local.set({
-            [LIVE_CHAT_OPACITY_KEY]: this.opacity,
-          });
+          this.scheduleOpacitySave();
         },
         { passive: false }
       );
@@ -1002,8 +1352,13 @@
     }
 
     applyCompactButton() {
-      const btn = this.chat?.querySelector(".ytm-chat-compact-btn");
+      const btn = this.compactBtn?.isConnected
+        ? this.compactBtn
+        : this.chat?.querySelector(".ytm-chat-compact-btn");
       if (!btn) return;
+      this.compactBtn = btn;
+      if (this.lastCompactBtnState === this.compact) return;
+      this.lastCompactBtnState = this.compact;
       btn.setAttribute("aria-pressed", this.compact ? "true" : "false");
       btn.title = this.compact ? "Show chat chrome" : "Chat only";
       btn.setAttribute("aria-label", btn.title);
@@ -1037,16 +1392,29 @@
       }
     }
 
+    bindChatIframe(iframe) {
+      if (this.chatIframe === iframe) return false;
+      if (this.chatIframe) {
+        this.chatIframe.removeEventListener("load", this.onIframeLoad);
+      }
+      this.chatIframe = iframe || null;
+      this.lastAppliedIframeCss = null;
+      if (this.chatIframe) {
+        this.chatIframe.addEventListener("load", this.onIframeLoad);
+        return true;
+      }
+      return false;
+    }
+
     watchChatFrame() {
       this.iframeObserver?.disconnect();
-      const iframe = this.chat?.querySelector("iframe");
-      if (iframe) {
-        iframe.addEventListener("load", () => this.syncChrome());
-      }
+      this.bindChatIframe(this.chat?.querySelector("iframe"));
       this.iframeObserver = new MutationObserver(() => {
-        const next = this.chat?.querySelector("iframe");
-        if (next) {
-          next.addEventListener("load", () => this.syncChrome());
+        if (this.chatIframe?.isConnected && this.chat?.contains(this.chatIframe)) {
+          return;
+        }
+        const next = this.chat?.querySelector("iframe") || null;
+        if (this.bindChatIframe(next)) {
           this.syncChrome();
         }
       });
@@ -1058,17 +1426,15 @@
 
     syncChrome() {
       if (!this.chat?.classList.contains("ytm-movable-chat")) return;
-      const iframe = this.chat.querySelector("iframe");
+      const iframe =
+        this.chatIframe?.isConnected && this.chat.contains(this.chatIframe)
+          ? this.chatIframe
+          : this.chat.querySelector("iframe");
       if (!iframe) return;
+      if (iframe !== this.chatIframe) this.bindChatIframe(iframe);
       try {
         const doc = iframe.contentDocument;
         if (!doc?.head) return;
-        let style = doc.getElementById(LIVE_CHAT_IFRAME_STYLE_ID);
-        if (!style) {
-          style = doc.createElement("style");
-          style.id = LIVE_CHAT_IFRAME_STYLE_ID;
-          doc.head.appendChild(style);
-        }
         const revealed =
           this.chat.matches(":hover") ||
           this.chat.classList.contains("ytm-chat-interacting");
@@ -1078,7 +1444,21 @@
           parts.push(LIVE_CHAT_TRANSLUCENT_IFRAME_CSS);
         }
         if (this.compact && !revealed) parts.push(LIVE_CHAT_COMPACT_IFRAME_CSS);
-        style.textContent = parts.join("\n");
+        const nextCss = parts.join("\n");
+        let style = doc.getElementById(LIVE_CHAT_IFRAME_STYLE_ID);
+        if (!style && !nextCss) {
+          this.lastAppliedIframeCss = "";
+          return;
+        }
+        if (!style) {
+          style = doc.createElement("style");
+          style.id = LIVE_CHAT_IFRAME_STYLE_ID;
+          doc.head.appendChild(style);
+        } else if (this.lastAppliedIframeCss === nextCss && style.textContent === nextCss) {
+          return;
+        }
+        this.lastAppliedIframeCss = nextCss;
+        if (style.textContent !== nextCss) style.textContent = nextCss;
       } catch {
         /* cross-origin or not ready */
       }
@@ -1087,20 +1467,32 @@
     startInteraction(event, mode) {
       if (!this.chat?.classList.contains("ytm-movable-chat")) return;
       event.preventDefault();
+      this.activeInteractionCleanup?.();
       const start = this.chat.getBoundingClientRect();
+      const bounds = this.getMoveBounds();
       const originX = event.clientX;
       const originY = event.clientY;
       const handle = event.currentTarget;
       const resizeFromLeft = mode === "resize" && this.resizeSide === "left";
+      this.interacting = true;
       this.chat.classList.add("ytm-chat-interacting");
       this.syncChrome();
-      handle.setPointerCapture(event.pointerId);
+      try {
+        handle.setPointerCapture(event.pointerId);
+      } catch {
+        /* ignore synthetic pointer events */
+      }
 
-      const onMove = (moveEvent) => {
-        const dx = moveEvent.clientX - originX;
-        const dy = moveEvent.clientY - originY;
+      let dragFrame = 0;
+      let latestX = originX;
+      let latestY = originY;
+
+      const applyDrag = () => {
+        dragFrame = 0;
+        const dx = latestX - originX;
+        const dy = latestY - originY;
         if (mode === "move") {
-          this.setRect(start.left + dx, start.top + dy, start.width, start.height);
+          this.setRect(start.left + dx, start.top + dy, start.width, start.height, bounds);
           return;
         }
         if (resizeFromLeft) {
@@ -1110,7 +1502,8 @@
             left,
             start.top,
             width,
-            Math.max(LIVE_CHAT_MIN_HEIGHT, start.height + dy)
+            Math.max(LIVE_CHAT_MIN_HEIGHT, start.height + dy),
+            bounds
           );
           return;
         }
@@ -1118,20 +1511,43 @@
           start.left,
           start.top,
           Math.max(LIVE_CHAT_MIN_WIDTH, start.width + dx),
-          Math.max(LIVE_CHAT_MIN_HEIGHT, start.height + dy)
+          Math.max(LIVE_CHAT_MIN_HEIGHT, start.height + dy),
+          bounds
         );
       };
 
-      const onEnd = () => {
+      const onMove = (moveEvent) => {
+        latestX = moveEvent.clientX;
+        latestY = moveEvent.clientY;
+        if (!dragFrame) dragFrame = requestAnimationFrame(applyDrag);
+      };
+
+      const cleanup = () => {
+        if (dragFrame) {
+          cancelAnimationFrame(dragFrame);
+          dragFrame = 0;
+        }
         handle.removeEventListener("pointermove", onMove);
         handle.removeEventListener("pointerup", onEnd);
         handle.removeEventListener("pointercancel", onEnd);
+        this.interacting = false;
+        this.activeInteractionCleanup = null;
+      };
+
+      const onEnd = () => {
+        if (dragFrame) {
+          cancelAnimationFrame(dragFrame);
+          dragFrame = 0;
+          applyDrag();
+        }
+        cleanup();
         this.chat?.classList.remove("ytm-chat-interacting");
         this.constrainToViewport();
         this.savePosition();
         this.syncChrome();
       };
 
+      this.activeInteractionCleanup = cleanup;
       handle.addEventListener("pointermove", onMove);
       handle.addEventListener("pointerup", onEnd);
       handle.addEventListener("pointercancel", onEnd);
@@ -1140,10 +1556,11 @@
     /* Keep chat below the theater hover-header hit strip
        (theater-hide-header.css: top -40px + padding-bottom). */
     getMinTop() {
-      if (!document.querySelector("ytd-watch-flexy[theater]:not([fullscreen])")) {
+      const flexy = getWatchFlexy();
+      if (!flexy || !flexy.hasAttribute("theater") || flexy.hasAttribute("fullscreen")) {
         return 0;
       }
-      const masthead = document.querySelector("#masthead-container");
+      const masthead = document.getElementById("masthead-container");
       if (!masthead) return 0;
 
       const hideOffset = 40;
@@ -1156,9 +1573,10 @@
 
     getMoveBounds() {
       const minTop = this.getMinTop();
-      const video =
-        document.querySelector("ytd-watch-flexy[theater] #full-bleed-container") ||
-        document.querySelector("ytd-watch-flexy[theater] #movie_player");
+      const flexy = getWatchFlexy();
+      const video = flexy?.hasAttribute("theater")
+        ? flexy.querySelector("#full-bleed-container") || flexy.querySelector("#movie_player")
+        : null;
       if (video) {
         const rect = video.getBoundingClientRect();
         return {
@@ -1180,12 +1598,18 @@
       if (!this.chat) return;
       const center = left + width / 2;
       const onRight = center >= window.innerWidth / 2;
-      this.resizeSide = onRight ? "left" : "right";
-      this.chat.classList.toggle("ytm-chat-resize-left", onRight);
+      const nextSide = onRight ? "left" : "right";
+      if (this.resizeSide !== nextSide) {
+        this.resizeSide = nextSide;
+        this.chat.classList.toggle("ytm-chat-resize-left", onRight);
+      }
     }
 
     applyOpacity() {
       if (!this.chat) return;
+      if (this.lastAppliedOpacity === this.opacity && this.hasInlinePosition) return;
+      this.lastAppliedOpacity = this.opacity;
+      this.hasInlinePosition = true;
       this.chat.style.setProperty(
         "--ytm-chat-rest-opacity",
         String(this.opacity),
@@ -1199,37 +1623,43 @@
       this.chat.style.removeProperty("opacity");
     }
 
-    setRect(left, top, width, height) {
-      if (!this.chat) return;
-      const bounds = this.getMoveBounds();
+    setRect(left, top, width, height, bounds = this.getMoveBounds()) {
+      if (!this.chat) return null;
       const maxWidth = Math.max(1, bounds.right - bounds.left);
       const maxHeight = Math.max(1, bounds.bottom - bounds.top);
       const minWidth = Math.min(LIVE_CHAT_MIN_WIDTH, maxWidth);
       const minHeight = Math.min(LIVE_CHAT_MIN_HEIGHT, maxHeight);
-      const clampedWidth = Math.min(maxWidth, Math.max(minWidth, width));
-      const clampedHeight = Math.min(maxHeight, Math.max(minHeight, height));
-      const clampedLeft = Math.min(
-        Math.max(left, bounds.left),
-        bounds.right - clampedWidth
+      const clampedWidth = Math.round(Math.min(maxWidth, Math.max(minWidth, width)));
+      const clampedHeight = Math.round(Math.min(maxHeight, Math.max(minHeight, height)));
+      const clampedLeft = Math.round(
+        Math.min(Math.max(left, bounds.left), bounds.right - clampedWidth)
       );
-      const clampedTop = Math.min(
-        Math.max(top, bounds.top),
-        bounds.bottom - clampedHeight
+      const clampedTop = Math.round(
+        Math.min(Math.max(top, bounds.top), bounds.bottom - clampedHeight)
       );
-      this.chat.style.setProperty("left", `${Math.round(clampedLeft)}px`, "important");
-      this.chat.style.setProperty("top", `${Math.round(clampedTop)}px`, "important");
-      this.chat.style.setProperty("right", "auto", "important");
-      this.chat.style.setProperty(
-        "width",
-        `${Math.round(clampedWidth)}px`,
-        "important"
-      );
-      this.chat.style.setProperty(
-        "height",
-        `${Math.round(clampedHeight)}px`,
-        "important"
-      );
+      const prev = this.lastAppliedRect;
+      if (
+        !prev ||
+        prev.left !== clampedLeft ||
+        prev.top !== clampedTop ||
+        prev.width !== clampedWidth ||
+        prev.height !== clampedHeight
+      ) {
+        this.hasInlinePosition = true;
+        this.lastAppliedRect = {
+          left: clampedLeft,
+          top: clampedTop,
+          width: clampedWidth,
+          height: clampedHeight,
+        };
+        this.chat.style.setProperty("left", `${clampedLeft}px`, "important");
+        this.chat.style.setProperty("top", `${clampedTop}px`, "important");
+        this.chat.style.setProperty("right", "auto", "important");
+        this.chat.style.setProperty("width", `${clampedWidth}px`, "important");
+        this.chat.style.setProperty("height", `${clampedHeight}px`, "important");
+      }
       this.updateResizeSide(clampedLeft, clampedWidth);
+      return this.lastAppliedRect;
     }
 
     applyPosition() {
@@ -1249,34 +1679,40 @@
         height: Math.min(620, bounds.bottom - bounds.top - 20),
       };
       const position = { ...fallback, ...(this.position || {}) };
-      this.setRect(position.left, position.top, position.width, position.height);
+      const applied = this.setRect(
+        position.left,
+        position.top,
+        position.width,
+        position.height,
+        bounds
+      );
       this.applyOpacity();
-      const rect = this.chat.getBoundingClientRect();
       if (
-        !this.position ||
-        Math.round(this.position.top) !== Math.round(rect.top) ||
-        Math.round(this.position.left) !== Math.round(rect.left) ||
-        Math.round(this.position.width) !== Math.round(rect.width) ||
-        Math.round(this.position.height) !== Math.round(rect.height)
+        applied &&
+        (!this.position ||
+          Math.round(this.position.top) !== applied.top ||
+          Math.round(this.position.left) !== applied.left ||
+          Math.round(this.position.width) !== applied.width ||
+          Math.round(this.position.height) !== applied.height)
       ) {
-        this.savePosition();
+        this.savePosition(applied);
       }
     }
 
     constrainToViewport() {
       if (!this.chat?.classList.contains("ytm-movable-chat")) return;
-      const rect = this.chat.getBoundingClientRect();
+      const rect = this.lastAppliedRect || this.chat.getBoundingClientRect();
       this.setRect(rect.left, rect.top, rect.width, rect.height);
     }
 
-    savePosition() {
+    savePosition(rect = null) {
       if (!this.chat) return;
-      const rect = this.chat.getBoundingClientRect();
+      const source = rect || this.lastAppliedRect || this.chat.getBoundingClientRect();
       this.position = {
-        left: Math.round(rect.left),
-        top: Math.round(rect.top),
-        width: Math.round(rect.width),
-        height: Math.round(rect.height),
+        left: Math.round(source.left),
+        top: Math.round(source.top),
+        width: Math.round(source.width),
+        height: Math.round(source.height),
       };
       chrome.storage.local.set({
         [LIVE_CHAT_POSITION_KEY]: this.position,
@@ -1286,7 +1722,10 @@
     }
 
     clearPosition() {
-      if (!this.chat) return;
+      if (!this.chat || !this.hasInlinePosition) return;
+      this.hasInlinePosition = false;
+      this.lastAppliedRect = null;
+      this.lastAppliedOpacity = null;
       for (const property of [
         "left",
         "right",
@@ -1304,8 +1743,11 @@
 
     detachChat() {
       if (!this.chat) return;
+      this.activeInteractionCleanup?.();
       this.iframeObserver?.disconnect();
       this.iframeObserver = null;
+      const iframe = this.chatIframe || this.chat.querySelector("iframe");
+      this.bindChatIframe(null);
       this.chat.removeEventListener("mouseenter", this.onMouseEnter);
       this.chat.removeEventListener("mouseleave", this.onMouseLeave);
       this.chat.classList.remove(
@@ -1321,23 +1763,27 @@
       this.chat.querySelector(".ytm-chat-resize-handle")?.remove();
       this.chat.querySelector(".ytm-chat-drag-handle")?.remove();
       this.chat.querySelector(".ytm-chat-compact-btn")?.remove();
-      const iframe = this.chat.querySelector("iframe");
       try {
         iframe?.contentDocument?.getElementById(LIVE_CHAT_IFRAME_STYLE_ID)?.remove();
       } catch {
         /* ignore */
       }
       this.chat = null;
+      this.resizeSide = "right";
+      this.compactBtn = null;
+      this.lastCompactBtnState = null;
+      this.inTheater = false;
     }
 
     destroy() {
       this.stopListening();
       this.detachChat();
-      document.getElementById(MOVABLE_CHAT_STYLE_ID)?.remove();
+      (this.styleEl || document.getElementById(MOVABLE_CHAT_STYLE_ID))?.remove();
+      this.styleEl = null;
     }
   }
 
-  const movableLiveChat = new MovableLiveChat();
+  const movableLiveChat = CURRENT_SITE_ID === "youtube" ? new MovableLiveChat() : null;
 
   /* Twitch movable live chat — same drag/resize/opacity UX as YouTube, but
      targeting theater-mode `.channel-root__right-column` (no live-chat iframe). */
@@ -1345,24 +1791,43 @@
     constructor() {
       this.enabled = false;
       this.chat = null;
+      this.rightColumn = null;
+      this.compactBtn = null;
+      this.styleEl = null;
       this.position = null;
       this.opacity = LIVE_CHAT_DEFAULT_OPACITY;
       this.compact = false;
       this.background = "solid";
       this.resizeSide = "right";
       this.listening = false;
-      this.checkInterval = null;
-      this.onResize = () => this.constrainToViewport();
+      this.interacting = false;
+      this.inTheater = false;
+      this.hasInlinePosition = false;
+      this.lastCompactBtnState = null;
+      this.lastAppliedRect = null;
+      this.lastAppliedOpacity = null;
+      this.rightColumnObserver = null;
+      this.ancestorObserver = null;
+      this.observedChat = null;
+      this.searchObserver = null;
+      this.searchTarget = null;
+      this.syncFrame = 0;
+      this.resizeFrame = 0;
+      this.opacitySaveTimer = 0;
+      this.activeInteractionCleanup = null;
+      this.onResize = () => this.queueConstrainToViewport();
+      this.onDomReady = () => this.sync();
+      this.onRouteHint = () => this.queueSync();
     }
 
     async setEnabled(enabled, options = {}) {
       const nextCompact = options.chatOnly === true;
-      const nextBackground = ["solid", "soft", "translucent"].includes(options.background)
+      const nextBackground = isValidChatBackground(options.background)
         ? options.background
         : "solid";
 
       if (enabled === this.enabled) {
-        if (enabled) {
+        if (enabled && (this.compact !== nextCompact || this.background !== nextBackground)) {
           this.compact = nextCompact;
           this.background = nextBackground;
           this.sync();
@@ -1421,24 +1886,153 @@
     startListening() {
       if (this.listening) return;
       this.listening = true;
-      window.addEventListener("resize", this.onResize);
-      this.checkInterval = setInterval(() => this.sync(), 1000);
+      window.addEventListener("resize", this.onResize, { passive: true });
+      window.addEventListener("popstate", this.onRouteHint);
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", this.onDomReady, { once: true });
+      }
     }
 
     stopListening() {
       if (!this.listening) return;
       this.listening = false;
       window.removeEventListener("resize", this.onResize);
-      clearInterval(this.checkInterval);
-      this.checkInterval = null;
+      window.removeEventListener("popstate", this.onRouteHint);
+      document.removeEventListener("DOMContentLoaded", this.onDomReady);
+      this.stopDomObservers();
+      if (this.syncFrame) {
+        cancelAnimationFrame(this.syncFrame);
+        this.syncFrame = 0;
+      }
+      if (this.resizeFrame) {
+        cancelAnimationFrame(this.resizeFrame);
+        this.resizeFrame = 0;
+      }
+      this.flushOpacitySave();
+    }
+
+    stopDomObservers() {
+      this.rightColumnObserver?.disconnect();
+      this.rightColumnObserver = null;
+      this.ancestorObserver?.disconnect();
+      this.ancestorObserver = null;
+      this.rightColumn = null;
+      this.observedChat = null;
+      this.stopSearchObserver();
+    }
+
+    stopSearchObserver() {
+      this.searchObserver?.disconnect();
+      this.searchObserver = null;
+      this.searchTarget = null;
+    }
+
+    ensureSearchObserver(target) {
+      if (!target || this.searchTarget === target) return;
+      this.stopSearchObserver();
+      this.searchTarget = target;
+      const selector = target === this.rightColumn ? ".channel-root__right-column" : ".right-column";
+      this.searchObserver = new MutationObserver(records => {
+        if (this.syncFrame || !this.enabled) return;
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (node.nodeType === 1 && (node.matches(selector) || node.querySelector(selector))) {
+              this.queueSync();
+              return;
+            }
+          }
+        }
+      });
+      this.searchObserver.observe(target, { childList: true, subtree: true });
+    }
+
+    observeRightColumn(col, chat) {
+      const colChanged = this.rightColumn !== col;
+      if (colChanged) {
+        this.rightColumnObserver?.disconnect();
+        this.rightColumn = col;
+        this.rightColumnObserver = new MutationObserver(() => this.sync());
+        this.rightColumnObserver.observe(col, {
+          attributes: true,
+          attributeFilter: ["class"],
+          childList: true,
+        });
+      }
+
+      if (!colChanged && this.observedChat === chat && this.ancestorObserver) {
+        return;
+      }
+      this.observedChat = chat || null;
+
+      /* Watch direct childList of the ancestor chain up to <body> (no subtree)
+         so channel SPA unmounts detach cleanly without firing on chat messages. */
+      this.ancestorObserver?.disconnect();
+      this.ancestorObserver = new MutationObserver(() => {
+        if (!this.rightColumn?.isConnected || (this.chat && !this.chat.isConnected)) {
+          this.queueSync();
+        }
+      });
+      const observed = new Set();
+      let node = col.parentElement;
+      while (node && node !== document.documentElement) {
+        if (!observed.has(node)) {
+          observed.add(node);
+          this.ancestorObserver.observe(node, { childList: true });
+        }
+        node = node.parentElement;
+      }
+      if (chat) {
+        let chatParent = chat.parentElement;
+        while (chatParent && chatParent !== col && chatParent !== document.documentElement) {
+          if (!observed.has(chatParent)) {
+            observed.add(chatParent);
+            this.ancestorObserver.observe(chatParent, { childList: true });
+          }
+          chatParent = chatParent.parentElement;
+        }
+      }
+    }
+
+    queueSync() {
+      if (this.syncFrame || !this.enabled) return;
+      this.syncFrame = requestAnimationFrame(() => {
+        this.syncFrame = 0;
+        this.sync();
+      });
+    }
+
+    queueConstrainToViewport() {
+      if (this.resizeFrame || !this.chat || !this.inTheater) return;
+      this.resizeFrame = requestAnimationFrame(() => {
+        this.resizeFrame = 0;
+        this.constrainToViewport();
+      });
+    }
+
+    scheduleOpacitySave() {
+      if (this.opacitySaveTimer) clearTimeout(this.opacitySaveTimer);
+      this.opacitySaveTimer = setTimeout(() => {
+        this.opacitySaveTimer = 0;
+        chrome.storage.local.set({ [TWITCH_LIVE_CHAT_OPACITY_KEY]: this.opacity });
+      }, 250);
+    }
+
+    flushOpacitySave() {
+      if (!this.opacitySaveTimer) return;
+      clearTimeout(this.opacitySaveTimer);
+      this.opacitySaveTimer = 0;
+      chrome.storage.local.set({ [TWITCH_LIVE_CHAT_OPACITY_KEY]: this.opacity });
     }
 
     injectStyles() {
-      let style = document.getElementById(TWITCH_MOVABLE_CHAT_STYLE_ID);
-      if (!style) {
-        style = document.createElement("style");
-        style.id = TWITCH_MOVABLE_CHAT_STYLE_ID;
+      if (this.styleEl?.isConnected) return;
+      const existing = document.getElementById(TWITCH_MOVABLE_CHAT_STYLE_ID);
+      if (existing) {
+        this.styleEl = existing;
+        return;
       }
+      const style = document.createElement("style");
+      style.id = TWITCH_MOVABLE_CHAT_STYLE_ID;
       style.textContent = `
         body.ttv-movable-chat-on .persistent-player--theatre {
           width: 100% !important;
@@ -1740,33 +2334,58 @@
         }
       `;
       (document.head || document.documentElement).appendChild(style);
+      this.styleEl = style;
     }
 
-    isTheatre() {
-      const col = document.querySelector(".right-column");
+    getRightColumn() {
+      if (this.rightColumn?.isConnected) return this.rightColumn;
+      return document.querySelector(".right-column");
+    }
+
+    isTheatre(col = this.getRightColumn()) {
       return Boolean(
         col?.classList.contains("right-column--theatre") &&
           !col.classList.contains("right-column--collapsed")
       );
     }
 
-    findChat() {
-      return document.querySelector(
-        ".right-column--theatre:not(.right-column--collapsed) .channel-root__right-column"
-      );
+    findChat(col = this.getRightColumn()) {
+      if (!col || !this.isTheatre(col)) return null;
+      return col.querySelector(".channel-root__right-column");
     }
 
     sync() {
-      if (!this.enabled) return;
+      if (!this.enabled || this.interacting) return;
       this.injectStyles();
-      const inTheater = this.isTheatre();
-      document.body.classList.toggle("ttv-movable-chat-on", inTheater);
 
-      const chat = this.findChat();
-      if (!chat) {
+      const col = this.getRightColumn();
+      if (!col) {
+        if (this.rightColumn) this.stopDomObservers();
         if (this.chat) this.detachChat();
+        this.inTheater = false;
+        document.body?.classList.remove("ttv-movable-chat-on");
+        this.ensureSearchObserver(document.body || document.documentElement);
         return;
       }
+
+      const inTheater = this.isTheatre(col);
+      this.inTheater = inTheater;
+      document.body?.classList.toggle("ttv-movable-chat-on", inTheater);
+
+      const chat = inTheater ? this.findChat(col) : null;
+      this.observeRightColumn(col, chat);
+
+      if (!chat) {
+        if (this.chat) this.detachChat();
+        if (inTheater) {
+          this.ensureSearchObserver(col);
+        } else {
+          this.stopSearchObserver();
+        }
+        return;
+      }
+
+      this.stopSearchObserver();
 
       if (this.chat !== chat) {
         this.detachChat();
@@ -1807,6 +2426,8 @@
       compactBtn.innerHTML =
         '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 3.2h9.6a1.3 1.3 0 0 1 1.3 1.3v5.2a1.3 1.3 0 0 1-1.3 1.3H7.1L4.4 13.4V11H3.2a1.3 1.3 0 0 1-1.3-1.3V4.5a1.3 1.3 0 0 1 1.3-1.3z"/><path d="M5 6.4h6.2M5 8.8h4.2"/></svg>';
       toolbar.appendChild(compactBtn);
+      this.compactBtn = compactBtn;
+      this.lastCompactBtnState = null;
       this.chat.prepend(toolbar);
       this.applyCompactButton();
 
@@ -1829,24 +2450,27 @@
       dragHandle.addEventListener(
         "wheel",
         (event) => {
-          if (!this.chat.classList.contains("ttv-movable-chat")) return;
+          if (!this.chat?.classList.contains("ttv-movable-chat")) return;
           event.preventDefault();
           this.opacity = Math.max(
             0.25,
             Math.min(1, this.opacity + (event.deltaY < 0 ? 0.05 : -0.05))
           );
           this.applyOpacity();
-          chrome.storage.local.set({
-            [TWITCH_LIVE_CHAT_OPACITY_KEY]: this.opacity,
-          });
+          this.scheduleOpacitySave();
         },
         { passive: false }
       );
     }
 
     applyCompactButton() {
-      const btn = this.chat?.querySelector(".ttv-chat-compact-btn");
+      const btn = this.compactBtn?.isConnected
+        ? this.compactBtn
+        : this.chat?.querySelector(".ttv-chat-compact-btn");
       if (!btn) return;
+      this.compactBtn = btn;
+      if (this.lastCompactBtnState === this.compact) return;
+      this.lastCompactBtnState = this.compact;
       btn.setAttribute("aria-pressed", this.compact ? "true" : "false");
       btn.title = this.compact ? "Show chat chrome" : "Chat only";
       btn.setAttribute("aria-label", btn.title);
@@ -1885,19 +2509,31 @@
     startInteraction(event, mode) {
       if (!this.chat?.classList.contains("ttv-movable-chat")) return;
       event.preventDefault();
+      this.activeInteractionCleanup?.();
       const start = this.chat.getBoundingClientRect();
+      const bounds = this.getMoveBounds();
       const originX = event.clientX;
       const originY = event.clientY;
       const handle = event.currentTarget;
       const resizeFromLeft = mode === "resize" && this.resizeSide === "left";
+      this.interacting = true;
       this.chat.classList.add("ttv-chat-interacting");
-      handle.setPointerCapture(event.pointerId);
+      try {
+        handle.setPointerCapture(event.pointerId);
+      } catch {
+        /* ignore synthetic pointer events */
+      }
 
-      const onMove = (moveEvent) => {
-        const dx = moveEvent.clientX - originX;
-        const dy = moveEvent.clientY - originY;
+      let dragFrame = 0;
+      let latestX = originX;
+      let latestY = originY;
+
+      const applyDrag = () => {
+        dragFrame = 0;
+        const dx = latestX - originX;
+        const dy = latestY - originY;
         if (mode === "move") {
-          this.setRect(start.left + dx, start.top + dy, start.width, start.height);
+          this.setRect(start.left + dx, start.top + dy, start.width, start.height, bounds);
           return;
         }
         if (resizeFromLeft) {
@@ -1907,7 +2543,8 @@
             left,
             start.top,
             width,
-            Math.max(LIVE_CHAT_MIN_HEIGHT, start.height + dy)
+            Math.max(LIVE_CHAT_MIN_HEIGHT, start.height + dy),
+            bounds
           );
           return;
         }
@@ -1915,19 +2552,42 @@
           start.left,
           start.top,
           Math.max(LIVE_CHAT_MIN_WIDTH, start.width + dx),
-          Math.max(LIVE_CHAT_MIN_HEIGHT, start.height + dy)
+          Math.max(LIVE_CHAT_MIN_HEIGHT, start.height + dy),
+          bounds
         );
       };
 
-      const onEnd = () => {
+      const onMove = (moveEvent) => {
+        latestX = moveEvent.clientX;
+        latestY = moveEvent.clientY;
+        if (!dragFrame) dragFrame = requestAnimationFrame(applyDrag);
+      };
+
+      const cleanup = () => {
+        if (dragFrame) {
+          cancelAnimationFrame(dragFrame);
+          dragFrame = 0;
+        }
         handle.removeEventListener("pointermove", onMove);
         handle.removeEventListener("pointerup", onEnd);
         handle.removeEventListener("pointercancel", onEnd);
+        this.interacting = false;
+        this.activeInteractionCleanup = null;
+      };
+
+      const onEnd = () => {
+        if (dragFrame) {
+          cancelAnimationFrame(dragFrame);
+          dragFrame = 0;
+          applyDrag();
+        }
+        cleanup();
         this.chat?.classList.remove("ttv-chat-interacting");
         this.constrainToViewport();
         this.savePosition();
       };
 
+      this.activeInteractionCleanup = cleanup;
       handle.addEventListener("pointermove", onMove);
       handle.addEventListener("pointerup", onEnd);
       handle.addEventListener("pointercancel", onEnd);
@@ -1936,14 +2596,6 @@
     getMoveBounds() {
       /* Theater chat floats over the full player; use the viewport so a
          mis-measured video rect cannot collapse the minimum size. */
-      if (this.isTheatre()) {
-        return {
-          left: 0,
-          top: 0,
-          right: window.innerWidth,
-          bottom: window.innerHeight,
-        };
-      }
       return {
         left: 0,
         top: 0,
@@ -1956,12 +2608,18 @@
       if (!this.chat) return;
       const center = left + width / 2;
       const onRight = center >= window.innerWidth / 2;
-      this.resizeSide = onRight ? "left" : "right";
-      this.chat.classList.toggle("ttv-chat-resize-left", onRight);
+      const nextSide = onRight ? "left" : "right";
+      if (this.resizeSide !== nextSide) {
+        this.resizeSide = nextSide;
+        this.chat.classList.toggle("ttv-chat-resize-left", onRight);
+      }
     }
 
     applyOpacity() {
       if (!this.chat) return;
+      if (this.lastAppliedOpacity === this.opacity && this.hasInlinePosition) return;
+      this.lastAppliedOpacity = this.opacity;
+      this.hasInlinePosition = true;
       this.chat.style.setProperty(
         "--ttv-chat-rest-opacity",
         String(this.opacity),
@@ -1975,39 +2633,49 @@
       this.chat.style.removeProperty("opacity");
     }
 
-    setRect(left, top, width, height) {
-      if (!this.chat) return;
-      const bounds = this.getMoveBounds();
+    setRect(left, top, width, height, bounds = this.getMoveBounds()) {
+      if (!this.chat) return null;
       const minWidth = Math.min(LIVE_CHAT_MIN_WIDTH, window.innerWidth);
       const minHeight = Math.min(LIVE_CHAT_MIN_HEIGHT, window.innerHeight);
       const maxWidth = Math.max(minWidth, bounds.right - bounds.left);
       const maxHeight = Math.max(minHeight, bounds.bottom - bounds.top);
-      const clampedWidth = Math.min(maxWidth, Math.max(minWidth, width));
-      const clampedHeight = Math.min(maxHeight, Math.max(minHeight, height));
-      const clampedLeft = Math.min(
-        Math.max(left, bounds.left),
-        bounds.right - clampedWidth
+      const clampedWidth = Math.round(Math.min(maxWidth, Math.max(minWidth, width)));
+      const clampedHeight = Math.round(Math.min(maxHeight, Math.max(minHeight, height)));
+      const clampedLeft = Math.round(
+        Math.min(Math.max(left, bounds.left), bounds.right - clampedWidth)
       );
-      const clampedTop = Math.min(
-        Math.max(top, bounds.top),
-        bounds.bottom - clampedHeight
+      const clampedTop = Math.round(
+        Math.min(Math.max(top, bounds.top), bounds.bottom - clampedHeight)
       );
-      this.chat.style.setProperty("left", `${Math.round(clampedLeft)}px`, "important");
-      this.chat.style.setProperty("top", `${Math.round(clampedTop)}px`, "important");
-      this.chat.style.setProperty("right", "auto", "important");
-      this.chat.style.setProperty(
-        "width",
-        `${Math.round(clampedWidth)}px`,
-        "important"
-      );
-      this.chat.style.setProperty(
-        "height",
-        `${Math.round(clampedHeight)}px`,
-        "important"
-      );
-      this.chat.style.setProperty("min-width", `${minWidth}px`, "important");
-      this.chat.style.setProperty("min-height", `${minHeight}px`, "important");
+      const prev = this.lastAppliedRect;
+      if (
+        !prev ||
+        prev.left !== clampedLeft ||
+        prev.top !== clampedTop ||
+        prev.width !== clampedWidth ||
+        prev.height !== clampedHeight ||
+        prev.minWidth !== minWidth ||
+        prev.minHeight !== minHeight
+      ) {
+        this.hasInlinePosition = true;
+        this.lastAppliedRect = {
+          left: clampedLeft,
+          top: clampedTop,
+          width: clampedWidth,
+          height: clampedHeight,
+          minWidth,
+          minHeight,
+        };
+        this.chat.style.setProperty("left", `${clampedLeft}px`, "important");
+        this.chat.style.setProperty("top", `${clampedTop}px`, "important");
+        this.chat.style.setProperty("right", "auto", "important");
+        this.chat.style.setProperty("width", `${clampedWidth}px`, "important");
+        this.chat.style.setProperty("height", `${clampedHeight}px`, "important");
+        this.chat.style.setProperty("min-width", `${minWidth}px`, "important");
+        this.chat.style.setProperty("min-height", `${minHeight}px`, "important");
+      }
       this.updateResizeSide(clampedLeft, clampedWidth);
+      return this.lastAppliedRect;
     }
 
     applyPosition() {
@@ -2022,34 +2690,40 @@
         height: Math.max(minHeight, Math.min(620, bounds.bottom - bounds.top - 20)),
       };
       const position = { ...fallback, ...(this.position || {}) };
-      this.setRect(position.left, position.top, position.width, position.height);
+      const applied = this.setRect(
+        position.left,
+        position.top,
+        position.width,
+        position.height,
+        bounds
+      );
       this.applyOpacity();
-      const rect = this.chat.getBoundingClientRect();
       if (
-        !this.position ||
-        Math.round(this.position.top) !== Math.round(rect.top) ||
-        Math.round(this.position.left) !== Math.round(rect.left) ||
-        Math.round(this.position.width) !== Math.round(rect.width) ||
-        Math.round(this.position.height) !== Math.round(rect.height)
+        applied &&
+        (!this.position ||
+          Math.round(this.position.top) !== applied.top ||
+          Math.round(this.position.left) !== applied.left ||
+          Math.round(this.position.width) !== applied.width ||
+          Math.round(this.position.height) !== applied.height)
       ) {
-        this.savePosition();
+        this.savePosition(applied);
       }
     }
 
     constrainToViewport() {
       if (!this.chat?.classList.contains("ttv-movable-chat")) return;
-      const rect = this.chat.getBoundingClientRect();
+      const rect = this.lastAppliedRect || this.chat.getBoundingClientRect();
       this.setRect(rect.left, rect.top, rect.width, rect.height);
     }
 
-    savePosition() {
+    savePosition(rect = null) {
       if (!this.chat) return;
-      const rect = this.chat.getBoundingClientRect();
+      const source = rect || this.lastAppliedRect || this.chat.getBoundingClientRect();
       this.position = {
-        left: Math.round(rect.left),
-        top: Math.round(rect.top),
-        width: Math.round(rect.width),
-        height: Math.round(rect.height),
+        left: Math.round(source.left),
+        top: Math.round(source.top),
+        width: Math.round(source.width),
+        height: Math.round(source.height),
       };
       chrome.storage.local.set({
         [TWITCH_LIVE_CHAT_POSITION_KEY]: this.position,
@@ -2059,7 +2733,10 @@
     }
 
     clearPosition() {
-      if (!this.chat) return;
+      if (!this.chat || !this.hasInlinePosition) return;
+      this.hasInlinePosition = false;
+      this.lastAppliedRect = null;
+      this.lastAppliedOpacity = null;
       for (const property of [
         "left",
         "right",
@@ -2079,6 +2756,7 @@
 
     detachChat() {
       if (!this.chat) return;
+      this.activeInteractionCleanup?.();
       this.chat.classList.remove(
         "ttv-movable-chat",
         "ttv-chat-interacting",
@@ -2093,21 +2771,25 @@
       this.chat.querySelector(".ttv-chat-drag-handle")?.remove();
       this.chat.querySelector(".ttv-chat-compact-btn")?.remove();
       this.chat = null;
+      this.resizeSide = "right";
+      this.compactBtn = null;
+      this.lastCompactBtnState = null;
+      this.inTheater = false;
     }
 
     destroy() {
       this.stopListening();
       this.detachChat();
-      document.body.classList.remove("ttv-movable-chat-on");
-      document.getElementById(TWITCH_MOVABLE_CHAT_STYLE_ID)?.remove();
+      document.body?.classList.remove("ttv-movable-chat-on");
+      (this.styleEl || document.getElementById(TWITCH_MOVABLE_CHAT_STYLE_ID))?.remove();
+      this.styleEl = null;
     }
   }
 
-  const movableTwitchLiveChat = new MovableTwitchLiveChat();
+  const movableTwitchLiveChat = CURRENT_SITE_ID === "twitch" ? new MovableTwitchLiveChat() : null;
 
-  const FULLSCREEN_TRANSITION_MS = 380;
+  const FULLSCREEN_TRANSITION_MS = 230;
   const FULLSCREEN_TRANSITION_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
-  const FULLSCREEN_EVENTS = ["fullscreenchange", "webkitfullscreenchange"];
   const FULLSCREEN_SCALE_CLASS = "ytm-fs-scaling";
   /* Chromium's UA stylesheet pins the fullscreen element to `transform: none`,
      and a UA !important declaration outranks inline styles, author !important,
@@ -2119,23 +2801,6 @@
     "video.html5-main-video",
     "video",
   ];
-  const FULLSCREEN_EXIT_STYLE_PROPS = [
-    "position",
-    "left",
-    "top",
-    "width",
-    "height",
-    "right",
-    "bottom",
-    "inset",
-    "margin",
-    "z-index",
-    "max-width",
-    "max-height",
-    "transform-origin",
-    "overflow",
-  ];
-
   function copyBox(rect) {
     return {
       left: rect.left,
@@ -2174,10 +2839,18 @@
     return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
   }
 
-  function getWatchPlayer() {
-    const flexy = document.querySelector("ytd-watch-flexy:not([hidden])");
-    const root = flexy || document;
-    return root.querySelector("#movie_player") || root.querySelector(".html5-video-player");
+  function getWatchPlayer(allowFallbackScan = true) {
+    const flexy = getWatchFlexy();
+    const byId = document.getElementById("movie_player");
+    if (flexy && !flexy.hasAttribute("hidden")) {
+      if (byId && flexy.contains(byId)) return byId;
+      return flexy.querySelector(".html5-video-player");
+    }
+    if (byId && (!flexy || !flexy.contains(byId))) {
+      return byId;
+    }
+    if (!allowFallbackScan) return null;
+    return document.querySelector(".html5-video-player");
   }
 
   function getFullscreenScaleTarget(player) {
@@ -2208,68 +2881,118 @@
       this.listening = false;
       this.inPlayerFullscreen = false;
       this.fromRect = null;
+      this.fromRectDirty = true;
+      this.sampledPlayer = null;
+      this.lastSampleScrollX = 0;
+      this.lastSampleScrollY = 0;
+      this.lastSampleW = 0;
+      this.lastSampleH = 0;
       this.fullscreenRect = null;
       this.animation = null;
       this.finishTimer = 0;
+      this.transitionFrame = 0;
+      this.resizeFrame = 0;
       this.animatingPlayer = null;
       this.animatingTarget = null;
       this.onFullscreenChange = () => this.sync();
-      this.onWatchStateChange = () => this.sync();
-      this.onPointerDown = () => this.sampleFromRect();
+      this.onWatchStateChange = () => {
+        const flexy = getWatchFlexy();
+        const theater = Boolean(flexy?.hasAttribute("theater"));
+        if (this.watchPage === flexy && this.theater === theater) return;
+        if (this.watchPage !== flexy) {
+          this.fromRect = null;
+          this.sampledPlayer = null;
+        }
+        this.watchPage = flexy;
+        this.theater = theater;
+        this.fromRectDirty = true;
+        if (flexy && !this.inPlayerFullscreen) this.sampleFromRect();
+      };
+      this.onPointerDown = (event) => this.onSamplePointer(event);
       this.onKeyDown = (event) => this.onSampleKey(event);
-      this.onResize = () => this.onViewportChange();
+      this.onResize = () => this.queueViewportChange();
     }
 
     setEnabled(enabled) {
-      if (enabled === this.enabled) {
-        if (enabled) this.sync();
-        return;
-      }
+      if (enabled === this.enabled) return;
       this.enabled = enabled;
       if (!enabled) {
         this.stopListening();
         this.finishAnimation();
         this.inPlayerFullscreen = false;
         this.fromRect = null;
+        this.fromRectDirty = true;
+        this.sampledPlayer = null;
+        this.watchPage = null;
         this.fullscreenRect = null;
         return;
       }
       this.startListening();
-      this.sampleFromRect();
+      this.onWatchStateChange();
       this.sync();
     }
 
     startListening() {
       if (this.listening) return;
       this.listening = true;
-      for (const event of FULLSCREEN_EVENTS) {
-        document.addEventListener(event, this.onFullscreenChange, true);
-      }
+      document.addEventListener("fullscreenchange", this.onFullscreenChange);
       addWatchStateListener(this.onWatchStateChange);
-      document.addEventListener("pointerdown", this.onPointerDown, true);
-      document.addEventListener("keydown", this.onKeyDown, true);
-      window.addEventListener("resize", this.onResize);
+      document.addEventListener("pointerdown", this.onPointerDown, { capture: true, passive: true });
+      document.addEventListener("keydown", this.onKeyDown, { capture: true, passive: true });
+      window.addEventListener("resize", this.onResize, { passive: true });
     }
 
     stopListening() {
       if (!this.listening) return;
       this.listening = false;
-      for (const event of FULLSCREEN_EVENTS) {
-        document.removeEventListener(event, this.onFullscreenChange, true);
-      }
+      document.removeEventListener("fullscreenchange", this.onFullscreenChange);
       removeWatchStateListener(this.onWatchStateChange);
       document.removeEventListener("pointerdown", this.onPointerDown, true);
       document.removeEventListener("keydown", this.onKeyDown, true);
       window.removeEventListener("resize", this.onResize);
+      if (this.resizeFrame) {
+        cancelAnimationFrame(this.resizeFrame);
+        this.resizeFrame = 0;
+      }
+      if (this.transitionFrame) {
+        cancelAnimationFrame(this.transitionFrame);
+        this.transitionFrame = 0;
+      }
+    }
+
+    onSamplePointer(event) {
+      if (!this.enabled || this.inPlayerFullscreen || this.animation) return;
+      if (typeof event.button === "number" && event.button !== 0) return;
+      const target = event.target;
+      const targetEl = target?.nodeType === 1 ? target : target?.parentElement;
+      const button = targetEl?.closest?.(".ytp-fullscreen-button");
+      if (!button && !this.sampledPlayer && !targetEl?.closest?.(".html5-video-player")) return;
+      const player = this.sampledPlayer?.isConnected ? this.sampledPlayer : getWatchPlayer(false);
+      if (!player || (!button && !player.contains(target))) return;
+      this.sampleFromRect(player, { force: Boolean(button) || event.detail >= 2 });
     }
 
     onSampleKey(event) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const key = event.key;
-      if (key === "f" || key === "F" || key === "Escape") this.sampleFromRect();
+      const activateButton = (key === "Enter" || key === " ") &&
+        event.target?.closest?.(".ytp-fullscreen-button");
+      if ((activateButton || key === "f" || key === "F") && !event.repeat && !event.target?.isContentEditable &&
+          !event.target?.closest?.('input, textarea, [role="textbox"]')) {
+        this.sampleFromRect(null, { force: true });
+      }
+    }
+
+    queueViewportChange() {
+      if (this.resizeFrame) return;
+      this.resizeFrame = requestAnimationFrame(() => {
+        this.resizeFrame = 0;
+        this.onViewportChange();
+      });
     }
 
     onViewportChange() {
+      this.fromRectDirty = true;
       if (this.inPlayerFullscreen) {
         const player = getNativeFullscreenPlayer() || getWatchPlayer();
         if (!player) return;
@@ -2277,15 +3000,38 @@
         if (isUsableBox(box)) this.fullscreenRect = box;
         return;
       }
-      this.sampleFromRect();
     }
 
-    sampleFromRect() {
-      if (!this.enabled || this.inPlayerFullscreen) return;
-      const player = getWatchPlayer();
+    sampleFromRect(playerArg = null, { force = false } = {}) {
+      if (!this.enabled || this.inPlayerFullscreen || this.animation || document.fullscreenElement) return;
+      const player = playerArg || getWatchPlayer(force);
       if (!player) return;
+      const sx = window.scrollX || 0;
+      const sy = window.scrollY || 0;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (
+        !force &&
+        !this.fromRectDirty &&
+        this.fromRect &&
+        this.sampledPlayer === player &&
+        sx === this.lastSampleScrollX &&
+        sy === this.lastSampleScrollY &&
+        w === this.lastSampleW &&
+        h === this.lastSampleH
+      ) {
+        return;
+      }
       const box = copyBox(player.getBoundingClientRect());
-      if (isUsableBox(box)) this.fromRect = box;
+      if (isUsableBox(box)) {
+        this.fromRect = box;
+        this.fromRectDirty = false;
+        this.sampledPlayer = player;
+        this.lastSampleScrollX = sx;
+        this.lastSampleScrollY = sy;
+        this.lastSampleW = w;
+        this.lastSampleH = h;
+      }
     }
 
     fallbackFromBox(toBox) {
@@ -2297,47 +3043,19 @@
       };
     }
 
-    pinPlayerBox(player, box) {
-      const style = player.style;
-      style.setProperty("position", "fixed", "important");
-      style.setProperty("left", `${box.left}px`, "important");
-      style.setProperty("top", `${box.top}px`, "important");
-      style.setProperty("width", `${box.width}px`, "important");
-      style.setProperty("height", `${box.height}px`, "important");
-      style.setProperty("right", "auto", "important");
-      style.setProperty("bottom", "auto", "important");
-      style.setProperty("inset", "auto", "important");
-      style.setProperty("margin", "0", "important");
-      style.setProperty("z-index", "2147483646", "important");
-      style.setProperty("max-width", "none", "important");
-      style.setProperty("max-height", "none", "important");
-      style.setProperty("transform-origin", "0 0", "important");
-      style.setProperty("overflow", "visible", "important");
-    }
-
-    unpinPlayer(player) {
-      if (!player) return;
-      const style = player.style;
-      for (const prop of FULLSCREEN_EXIT_STYLE_PROPS) style.removeProperty(prop);
-    }
-
     animate(player, target, fromTransform, toTransform, exiting) {
-      this.finishAnimation();
+      if (typeof target.animate !== "function") return;
       this.animatingPlayer = player;
       this.animatingTarget = target;
       player.classList.toggle("ytm-fs-exiting", Boolean(exiting));
+      setRootState("chromods-fs-exiting", Boolean(exiting));
       player.classList.add("ytm-fs-animating");
       if (target !== player) target.classList.add(FULLSCREEN_SCALE_CLASS);
 
-      if (typeof target.animate !== "function") {
-        this.finishTimer = setTimeout(() => this.finishAnimation(), FULLSCREEN_TRANSITION_MS);
-        return;
-      }
-
       const animation = target.animate(
         [
-          { transform: fromTransform, transformOrigin: "0 0" },
-          { transform: toTransform, transformOrigin: "0 0" },
+          { transform: fromTransform },
+          { transform: toTransform },
         ],
         {
           duration: FULLSCREEN_TRANSITION_MS,
@@ -2355,6 +3073,10 @@
     }
 
     finishAnimation() {
+      if (this.transitionFrame) {
+        cancelAnimationFrame(this.transitionFrame);
+        this.transitionFrame = 0;
+      }
       if (this.finishTimer) {
         clearTimeout(this.finishTimer);
         this.finishTimer = 0;
@@ -2373,19 +3095,20 @@
       this.animatingTarget = null;
       if (target && target !== player) {
         target.classList.remove(FULLSCREEN_SCALE_CLASS);
-        target.style.removeProperty("transform");
-        target.style.removeProperty("transform-origin");
       }
       if (!player) return;
       player.classList.remove("ytm-fs-animating", "ytm-fs-exiting");
-      this.unpinPlayer(player);
+      setRootState("chromods-fs-exiting", false);
+      this.fromRectDirty = true;
     }
 
     playEnter(retries = 0) {
       const player = getNativeFullscreenPlayer() || getWatchPlayer();
       if (!player || !this.inPlayerFullscreen) return;
 
-      const playerBox = copyBox(player.getBoundingClientRect());
+      const playerBox = document.fullscreenElement === player
+        ? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }
+        : copyBox(player.getBoundingClientRect());
       if (isUsableBox(playerBox)) this.fullscreenRect = playerBox;
 
       /* Scaling the fullscreen element itself is a no-op, so without an inner
@@ -2394,7 +3117,9 @@
       const target = getFullscreenScaleTarget(player);
       if (!target || !isUsableBox(playerBox)) {
         if (retries >= 8) return;
-        requestAnimationFrame(() => {
+        if (this.transitionFrame) cancelAnimationFrame(this.transitionFrame);
+        this.transitionFrame = requestAnimationFrame(() => {
+          this.transitionFrame = 0;
           if (this.enabled && this.inPlayerFullscreen) this.playEnter(retries + 1);
         });
         return;
@@ -2405,7 +3130,8 @@
          inside, and its origin is the player's origin, so the player's box is
          the reference. An inner box with a size of its own — a letterboxed
          video, say — is measured on its own terms. */
-      const targetBox = copyBox(target.getBoundingClientRect());
+      const targetBox = target.classList.contains("html5-video-container")
+        ? playerBox : copyBox(target.getBoundingClientRect());
       const toBox = isUsableBox(targetBox) ? targetBox : playerBox;
 
       const fromBox = isUsableBox(this.fromRect) ? this.fromRect : this.fallbackFromBox(toBox);
@@ -2430,16 +3156,14 @@
             height: window.innerHeight,
           };
       if (!isUsableBox(toBox) || boxesAreClose(fromBox, toBox)) {
-        this.sampleFromRect();
+        this.fromRectDirty = true;
         return;
       }
 
-      this.pinPlayerBox(player, toBox);
+      // A transform already creates a stacking context. Keep the player in
+      // flow so YouTube can size it once and retain its own inline styles.
       const invert = invertBoxTransform(fromBox, toBox);
-      if (!invert) {
-        this.unpinPlayer(player);
-        return;
-      }
+      if (!invert) return;
       this.animate(player, player, invert, "none", true);
     }
 
@@ -2447,29 +3171,28 @@
       if (!this.enabled) return;
       const playerFs = Boolean(getNativeFullscreenPlayer());
       if (playerFs === this.inPlayerFullscreen) {
-        if (!playerFs) this.sampleFromRect();
         return;
       }
+      // Cancel a fast reversal before measuring the untransformed player.
+      this.finishAnimation();
       this.inPlayerFullscreen = playerFs;
-      if (prefersReducedMotion()) {
-        this.finishAnimation();
-        if (playerFs) {
-          const player = getNativeFullscreenPlayer();
-          if (player) {
-            const box = copyBox(player.getBoundingClientRect());
-            if (isUsableBox(box)) this.fullscreenRect = box;
-          }
-        } else {
-          this.sampleFromRect();
-        }
+      if (prefersReducedMotion() || document.hidden) {
+        this.fullscreenRect = null;
         return;
       }
-      if (playerFs) this.playEnter();
-      else this.playExit();
+      if (playerFs) {
+        this.playEnter();
+      } else {
+        // Let the site size the video using its normal box before we scale it.
+        this.transitionFrame = requestAnimationFrame(() => {
+          this.transitionFrame = 0;
+          if (this.enabled && !this.inPlayerFullscreen) this.playExit();
+        });
+      }
     }
   }
 
-  const fullscreenTransition = new FullscreenTransition();
+  const fullscreenTransition = CURRENT_SITE_ID === "youtube" ? new FullscreenTransition() : null;
 
   const THEATER_COMMENTS_WIDTH_KEY = "chroModsTheaterCommentsWidth";
   const LEGACY_THEATER_COMMENTS_WIDTH_KEY = "youtubeThemingTheaterCommentsWidth";
@@ -2479,12 +3202,16 @@
   class TheaterHoverComments {
     constructor() {
       this.enabled = false;
+      this.loaded = false;
       this.commentsSide = "left";
       this.widths = { left: null, right: null };
       this.comments = null;
       this.watchFlexy = null;
       this.handle = null;
       this.listening = false;
+      this.lastAppliedWidth = null;
+      this.lastSide = null;
+      this.activeResizeCleanup = null;
       this.onWatchStateChange = () => this.sync();
     }
 
@@ -2493,7 +3220,6 @@
       const sideChanged = nextSide !== this.commentsSide;
 
       if (enabled === this.enabled && !sideChanged) {
-        if (enabled) this.sync();
         return;
       }
 
@@ -2505,19 +3231,23 @@
         return;
       }
 
+      const wasEnabled = this.enabled;
       this.enabled = true;
-      const stored = await chrome.storage.local.get([
-        THEATER_COMMENTS_WIDTH_KEY,
-        LEGACY_THEATER_COMMENTS_WIDTH_KEY,
-      ]);
-      if (!this.enabled) return;
-      this.widths = {
-        left: null,
-        right: null,
-        ...(stored[LEGACY_THEATER_COMMENTS_WIDTH_KEY] || {}),
-        ...(stored[THEATER_COMMENTS_WIDTH_KEY] || {}),
-      };
-      this.startListening();
+      if (!this.loaded) {
+        const stored = await chrome.storage.local.get([
+          THEATER_COMMENTS_WIDTH_KEY,
+          LEGACY_THEATER_COMMENTS_WIDTH_KEY,
+        ]);
+        if (!this.enabled) return;
+        this.loaded = true;
+        this.widths = {
+          left: null,
+          right: null,
+          ...(stored[LEGACY_THEATER_COMMENTS_WIDTH_KEY] || {}),
+          ...(stored[THEATER_COMMENTS_WIDTH_KEY] || {}),
+        };
+      }
+      if (!wasEnabled) this.startListening();
       this.sync();
     }
 
@@ -2557,6 +3287,8 @@
       if (!this.watchFlexy || !Number.isFinite(width)) return;
       const clamped = this.clampWidth(width);
       this.widths[this.commentsSide] = clamped;
+      if (this.lastAppliedWidth === clamped) return;
+      this.lastAppliedWidth = clamped;
       this.watchFlexy.style.setProperty(
         "--ytm-comments-panel-width",
         `${clamped}px`
@@ -2567,6 +3299,8 @@
     }
 
     clearWidth() {
+      if (this.lastAppliedWidth === null) return;
+      this.lastAppliedWidth = null;
       this.watchFlexy?.style.removeProperty("--ytm-comments-panel-width");
       this.comments?.style.removeProperty("width");
     }
@@ -2638,6 +3372,7 @@
     }
 
     ensureHandle() {
+      if (this.handle?.isConnected) return;
       const mount = this.getHandleMount();
       if (!mount) return;
 
@@ -2661,6 +3396,7 @@
       if (!this.comments || !this.watchFlexy || !this.handle) return;
       event.preventDefault();
       event.stopPropagation();
+      this.activeResizeCleanup?.();
 
       const startWidth =
         this.comments.getBoundingClientRect().width || this.getStoredWidth() || 360;
@@ -2670,23 +3406,50 @@
 
       this.comments.classList.add("ytm-comments-interacting");
       this.handle.classList.add("ytm-comments-resize-active");
-      handle.setPointerCapture(event.pointerId);
+      try {
+        handle.setPointerCapture(event.pointerId);
+      } catch {
+        /* ignore synthetic pointer events */
+      }
 
-      const onMove = (moveEvent) => {
-        const dx = moveEvent.clientX - originX;
+      let dragFrame = 0;
+      let latestX = originX;
+      const applyDrag = () => {
+        dragFrame = 0;
+        const dx = latestX - originX;
         const nextWidth = side === "left" ? startWidth + dx : startWidth - dx;
         this.applyWidth(nextWidth);
       };
 
-      const onEnd = () => {
+      const onMove = (moveEvent) => {
+        latestX = moveEvent.clientX;
+        if (!dragFrame) dragFrame = requestAnimationFrame(applyDrag);
+      };
+
+      const cleanup = () => {
+        if (dragFrame) {
+          cancelAnimationFrame(dragFrame);
+          dragFrame = 0;
+        }
         handle.removeEventListener("pointermove", onMove);
         handle.removeEventListener("pointerup", onEnd);
         handle.removeEventListener("pointercancel", onEnd);
+        this.activeResizeCleanup = null;
+      };
+
+      const onEnd = () => {
+        if (dragFrame) {
+          cancelAnimationFrame(dragFrame);
+          dragFrame = 0;
+          applyDrag();
+        }
+        cleanup();
         this.comments?.classList.remove("ytm-comments-interacting");
         this.handle?.classList.remove("ytm-comments-resize-active");
         this.saveWidth();
       };
 
+      this.activeResizeCleanup = cleanup;
       handle.addEventListener("pointermove", onMove);
       handle.addEventListener("pointerup", onEnd);
       handle.addEventListener("pointercancel", onEnd);
@@ -2694,6 +3457,7 @@
 
     detachComments() {
       if (!this.comments) return;
+      this.activeResizeCleanup?.();
       this.comments.classList.remove(
         "ytm-theater-comments-resizable",
         "ytm-comments-interacting",
@@ -2702,33 +3466,45 @@
       );
       this.removeHandle();
       this.comments = null;
+      this.lastSide = null;
     }
 
     sync() {
       if (!this.enabled) return;
 
-      const watchFlexy = document.querySelector("ytd-watch-flexy[theater]:not([fullscreen])");
-      const inTheater = Boolean(watchFlexy);
+      const flexy = getWatchFlexy();
+      const watchFlexy =
+        flexy && flexy.hasAttribute("theater") && !flexy.hasAttribute("fullscreen")
+          ? flexy
+          : null;
 
-      if (!inTheater) {
-        if (this.watchFlexy) this.clearWidth();
+      if (!watchFlexy) {
+        if (!this.watchFlexy && !this.comments) return;
+        this.clearWidth();
         this.detachComments();
         this.watchFlexy = null;
         return;
       }
 
-      const comments = watchFlexy.querySelector("ytd-comments");
+      const comments =
+        this.comments?.isConnected && watchFlexy.contains(this.comments)
+          ? this.comments
+          : watchFlexy.querySelector("ytd-comments");
       if (!comments) return;
 
-      if (this.comments !== comments) {
+      const commentsChanged = this.comments !== comments;
+      if (commentsChanged) {
         this.detachComments();
         this.comments = comments;
       }
 
       this.watchFlexy = watchFlexy;
-      this.comments.classList.add("ytm-theater-comments-resizable");
-      this.comments.classList.toggle("ytm-comments-side-left", this.commentsSide === "left");
-      this.comments.classList.toggle("ytm-comments-side-right", this.commentsSide === "right");
+      if (commentsChanged || this.lastSide !== this.commentsSide) {
+        this.lastSide = this.commentsSide;
+        this.comments.classList.add("ytm-theater-comments-resizable");
+        this.comments.classList.toggle("ytm-comments-side-left", this.commentsSide === "left");
+        this.comments.classList.toggle("ytm-comments-side-right", this.commentsSide === "right");
+      }
       this.ensureHandle();
 
       const storedWidth = this.getStoredWidth();
@@ -2747,7 +3523,7 @@
     }
   }
 
-  const theaterHoverComments = new TheaterHoverComments();
+  const theaterHoverComments = CURRENT_SITE_ID === "youtube" ? new TheaterHoverComments() : null;
 
   const YTM_QUEUE_WIDTH_KEY = "chroModsYtmQueueWidth";
   const YTM_QUEUE_COLLAPSED_KEY = "chroModsYtmQueueCollapsed";
@@ -2789,11 +3565,20 @@
       this.docked = false;
       this.handle = null;
       this.toggle = null;
+      this.layoutEl = null;
+      this.guideEl = null;
+      this.sidePanelEl = null;
+      this.activeGuideWidth = null;
+      this.lastAppliedWidth = null;
+      this.lastAppliedCollapsed = null;
+      this.lastHandleWidth = null;
+      this.lastToggleCollapsed = null;
       this.attributeObserver = null;
       this.listening = false;
       this.resizeFrame = 0;
       this.settleTimers = [];
       this.animateFrame = 0;
+      this.activeResizeCleanup = null;
       this.onViewportChange = () => this.queueSync();
       this.onNavigate = () => this.scheduleSettle();
       this.onDomReady = () => this.scheduleSettle();
@@ -2812,12 +3597,12 @@
       }
 
       const wasEnabled = this.enabled;
+      if (wasEnabled && !autoCompactChanged) return;
       this.enabled = true;
       if (!this.loaded) await this.loadStoredState();
       if (!this.enabled) return;
       this.startListening();
-      if (!wasEnabled || autoCompactChanged) this.sync();
-      else this.queueSync();
+      this.sync();
     }
 
     async loadStoredState() {
@@ -2838,13 +3623,20 @@
       this.listening = true;
       /* The layout element is built after document_start, so watch the tree for
          the attributes rather than waiting for the element itself. */
-      this.attributeObserver = new MutationObserver(() => this.sync());
+      this.attributeObserver = new MutationObserver((mutations) => {
+        for (let i = 0; i < mutations.length; i++) {
+          if (mutations[i].target?.tagName?.toUpperCase() === "YTMUSIC-APP-LAYOUT") {
+            this.sync();
+            return;
+          }
+        }
+      });
       this.attributeObserver.observe(document.documentElement, {
         attributes: true,
         subtree: true,
         attributeFilter: YTM_QUEUE_ATTRIBUTES,
       });
-      window.addEventListener("resize", this.onViewportChange);
+      window.addEventListener("resize", this.onViewportChange, { passive: true });
       window.addEventListener("yt-navigate-finish", this.onNavigate);
       chrome.storage.onChanged.addListener(this.onStorageChange);
       this.scheduleSettle();
@@ -2864,6 +3656,9 @@
         cancelAnimationFrame(this.resizeFrame);
         this.resizeFrame = 0;
       }
+      this.layoutEl = null;
+      this.guideEl = null;
+      this.sidePanelEl = null;
     }
 
     clearSettleTimers() {
@@ -2912,7 +3707,9 @@
     }
 
     getLayout() {
-      return document.querySelector("ytmusic-app-layout");
+      if (this.layoutEl?.isConnected) return this.layoutEl;
+      this.layoutEl = document.querySelector("ytmusic-app-layout");
+      return this.layoutEl;
     }
 
     /* The rail only makes sense with a queue to show and the full player away. */
@@ -2922,7 +3719,9 @@
       if (!layout.hasAttribute("player-visible")) return false;
       if (layout.hasAttribute("player-page-open")) return false;
       if (layout.getAttribute("player-ui-state") === "FULLSCREEN") return false;
-      return Boolean(document.querySelector("#player-page #side-panel"));
+      if (this.sidePanelEl?.isConnected) return true;
+      this.sidePanelEl = document.querySelector("#player-page #side-panel");
+      return Boolean(this.sidePanelEl);
     }
 
     /* The width the user asked for, which is what gets remembered. Its bounds
@@ -2954,7 +3753,13 @@
        drawer as wide as the viewport, so cap it: still counted as a reason the
        page is cramped, never allowed to dominate the sum. */
     guideWidth() {
-      const guide = this.getLayout()?.querySelector("#guide");
+      if (this.activeGuideWidth !== null) return this.activeGuideWidth;
+      const layout = this.getLayout();
+      if (!layout) return 0;
+      const guide =
+        this.guideEl?.isConnected && layout.contains(this.guideEl)
+          ? this.guideEl
+          : (this.guideEl = layout.querySelector("#guide"));
       const width = guide?.getBoundingClientRect().width ?? 0;
       return width < 8 ? 0 : Math.min(width, 320);
     }
@@ -2986,13 +3791,31 @@
 
       const wasDocked = this.docked;
       this.docked = true;
-      const width = this.clampWidth(this.width);
-      this.autoCollapsed = this.resolveAutoCollapsed();
+      const hadActiveGuide = this.activeGuideWidth !== null;
+      if (!hadActiveGuide) {
+        this.activeGuideWidth = this.guideWidth();
+      }
+      let width;
+      try {
+        width = this.clampWidth(this.width);
+        this.autoCollapsed = this.resolveAutoCollapsed();
+      } finally {
+        if (!hadActiveGuide) this.activeGuideWidth = null;
+      }
 
+      const collapsed = this.isCollapsed();
       const root = document.documentElement;
-      root.style.setProperty(YTM_QUEUE_WIDTH_VAR, `${width}px`);
-      root.classList.add(YTM_QUEUE_DOCKED_CLASS);
-      root.classList.toggle(YTM_QUEUE_COLLAPSED_CLASS, this.isCollapsed());
+      if (!wasDocked || this.lastAppliedWidth !== width) {
+        this.lastAppliedWidth = width;
+        root.style.setProperty(YTM_QUEUE_WIDTH_VAR, `${width}px`);
+      }
+      if (!wasDocked) {
+        root.classList.add(YTM_QUEUE_DOCKED_CLASS);
+      }
+      if (!wasDocked || this.lastAppliedCollapsed !== collapsed) {
+        this.lastAppliedCollapsed = collapsed;
+        root.classList.toggle(YTM_QUEUE_COLLAPSED_CLASS, collapsed);
+      }
       this.ensureChrome();
       this.updateChrome(width);
       if (!wasDocked) this.animateAfterPaint();
@@ -3012,7 +3835,12 @@
     }
 
     undock() {
+      this.activeResizeCleanup?.();
       this.docked = false;
+      this.lastAppliedWidth = null;
+      this.lastAppliedCollapsed = null;
+      this.lastHandleWidth = null;
+      this.lastToggleCollapsed = null;
       if (this.animateFrame) {
         cancelAnimationFrame(this.animateFrame);
         this.animateFrame = 0;
@@ -3049,6 +3877,7 @@
         handle.addEventListener("dblclick", () => this.setWidth(YTM_QUEUE_DEFAULT_WIDTH, { save: true }));
         host.appendChild(handle);
         this.handle = handle;
+        this.lastHandleWidth = null;
       }
 
       if (!this.toggle || this.toggle.parentElement !== host) {
@@ -3063,16 +3892,19 @@
         });
         host.appendChild(toggle);
         this.toggle = toggle;
+        this.lastToggleCollapsed = null;
       }
     }
 
     updateChrome(width) {
       const collapsed = this.isCollapsed();
-      if (this.handle) {
+      if (this.handle && this.lastHandleWidth !== width) {
+        this.lastHandleWidth = width;
         this.handle.setAttribute("aria-valuenow", String(width));
         this.handle.setAttribute("aria-valuetext", `${width} pixels`);
       }
-      if (this.toggle) {
+      if (this.toggle && this.lastToggleCollapsed !== collapsed) {
+        this.lastToggleCollapsed = collapsed;
         /* Auto-collapsed is still expandable — the user gets the last word. */
         const label = collapsed ? "Show the queue" : "Hide the queue";
         this.toggle.title = label;
@@ -3086,13 +3918,18 @@
       this.handle = null;
       this.toggle?.remove();
       this.toggle = null;
+      this.lastHandleWidth = null;
+      this.lastToggleCollapsed = null;
     }
 
     setWidth(width, { save = false } = {}) {
       this.width = this.normalizeWidth(width);
       const shown = this.clampWidth(this.width);
       if (this.docked) {
-        document.documentElement.style.setProperty(YTM_QUEUE_WIDTH_VAR, `${shown}px`);
+        if (this.lastAppliedWidth !== shown) {
+          this.lastAppliedWidth = shown;
+          document.documentElement.style.setProperty(YTM_QUEUE_WIDTH_VAR, `${shown}px`);
+        }
         this.updateChrome(shown);
       }
       if (save) this.saveWidth();
@@ -3132,8 +3969,11 @@
       if (!this.docked || !this.handle) return;
       event.preventDefault();
       event.stopPropagation();
+      this.activeResizeCleanup?.();
 
       const handle = event.currentTarget;
+      const measuredGuide = this.guideWidth();
+      this.activeGuideWidth = measuredGuide;
       const startWidth = this.clampWidth(this.width);
       const originX = event.clientX;
 
@@ -3145,20 +3985,44 @@
         /* capture is a nicety; the listeners below still track the drag */
       }
 
-      const onMove = (moveEvent) => {
+      let dragFrame = 0;
+      let latestX = originX;
+      const applyDrag = () => {
+        dragFrame = 0;
         /* The rail is on the right, so dragging left widens it. */
-        this.setWidth(startWidth - (moveEvent.clientX - originX));
+        this.setWidth(startWidth - (latestX - originX));
       };
 
-      const onEnd = () => {
+      const onMove = (moveEvent) => {
+        latestX = moveEvent.clientX;
+        if (!dragFrame) dragFrame = requestAnimationFrame(applyDrag);
+      };
+
+      const cleanup = () => {
+        if (dragFrame) {
+          cancelAnimationFrame(dragFrame);
+          dragFrame = 0;
+        }
         handle.removeEventListener("pointermove", onMove);
         handle.removeEventListener("pointerup", onEnd);
         handle.removeEventListener("pointercancel", onEnd);
+        this.activeGuideWidth = null;
+        this.activeResizeCleanup = null;
+      };
+
+      const onEnd = () => {
+        if (dragFrame) {
+          cancelAnimationFrame(dragFrame);
+          dragFrame = 0;
+          applyDrag();
+        }
+        cleanup();
         document.documentElement.classList.remove(YTM_QUEUE_RESIZING_CLASS);
         handle.classList.remove("is-resizing");
         this.saveWidth();
       };
 
+      this.activeResizeCleanup = cleanup;
       handle.addEventListener("pointermove", onMove);
       handle.addEventListener("pointerup", onEnd);
       handle.addEventListener("pointercancel", onEnd);
@@ -3170,79 +4034,93 @@
     }
   }
 
-  const stickyQueue = new StickyQueue();
+  const stickyQueue = CURRENT_SITE_ID === "ytmusic" ? new StickyQueue() : null;
 
   async function applySettings(settings) {
     const generation = ++applyGeneration;
     const merged = mergeSettings(settings);
-    const siteId = getCurrentSiteId();
+    const siteId = CURRENT_SITE_ID;
     const siteEnabled = isCurrentSiteEnabled(merged, siteId);
-    const enabledIds = siteEnabled
-      ? Object.keys({ ...FEATURES, "theater-mode": true, "feed-layout": true }).filter(
-          (id) => merged.features?.[id] !== false && getFeatureSite(id) === siteId
-        )
-      : [];
+    const plan = collectSiteCssPlan(siteId, merged);
 
-    const chunks = await Promise.all(
-      enabledIds.map((id) => loadFeatureCss(id, merged))
-    );
+    if (siteId === "youtube") setPageStateEnabled(Boolean(plan.key));
+
+    if (!plan.key) {
+      if (lastAppliedCssKey !== "") {
+        lastAppliedCssKey = "";
+        lastAppliedCss = "";
+        stopObserver();
+        removeStyleEl();
+      }
+    } else if (plan.key !== lastAppliedCssKey || !styleEl?.isConnected) {
+      const chunks = await Promise.all(plan.paths.map(loadCssFile));
+      if (generation !== applyGeneration) return;
+
+      if (plan.extraCss) chunks.push(plan.extraCss);
+      const nextCss = chunks.filter(Boolean).join("\n\n");
+      lastAppliedCssKey = plan.key;
+      if (!nextCss) {
+        lastAppliedCss = "";
+        stopObserver();
+        removeStyleEl();
+      } else {
+        const el = getStyleEl();
+        if (lastAppliedCss !== nextCss || el.textContent !== nextCss) {
+          lastAppliedCss = nextCss;
+          el.textContent = nextCss;
+        }
+        ensureLastInHead();
+        startObserver();
+      }
+    }
+
     if (generation !== applyGeneration) return;
 
-    const el = getStyleEl();
-    el.textContent = chunks.filter(Boolean).join("\n\n");
-    ensureLastInHead();
-    startObserver();
-
-    const youtubeEnabled = siteId === "youtube" && siteEnabled;
-    const twitchEnabled = siteId === "twitch" && siteEnabled;
-    setTheaterLayoutSyncEnabled(
-      youtubeEnabled && merged.features?.["theater-mode"] !== false
-    );
-    await movableLiveChat.setEnabled(
-      youtubeEnabled && merged.features?.["movable-live-chat"] === true,
-      merged.subsettings?.movableLiveChat
-    );
-    await movableTwitchLiveChat.setEnabled(
-      twitchEnabled && merged.features?.["twitch-movable-live-chat"] === true,
-      merged.subsettings?.twitchMovableLiveChat
-    );
-    await theaterHoverComments.setEnabled(
-      youtubeEnabled &&
-        merged.features?.["theater-mode"] !== false &&
-        merged.subsettings?.theater?.hoverComments !== false,
-      { commentsSide: merged.subsettings?.theater?.commentsSide ?? "left" }
-    );
-    fullscreenTransition.setEnabled(
-      youtubeEnabled && merged.features?.["fullscreen-transition"] !== false
-    );
-    await stickyQueue.setEnabled(
-      siteId === "ytmusic" && siteEnabled && merged.features?.["ytm-sticky-queue"] !== false,
-      merged.subsettings?.ytmusicQueue
-    );
-  }
-
-  async function bootstrap(settings) {
-    const run = () => applySettings(settings);
-    if (document.head) {
-      await run();
-    } else {
-      document.addEventListener("DOMContentLoaded", run, { once: true });
+    if (siteId === "youtube") {
+      setTheaterLayoutSyncEnabled(
+        siteEnabled && merged.features?.["theater-mode"] !== false
+      );
+      fullscreenTransition.setEnabled(
+        siteEnabled && merged.features?.["fullscreen-transition"] !== false
+      );
+      await Promise.all([
+        movableLiveChat.setEnabled(
+          siteEnabled && merged.features?.["movable-live-chat"] === true,
+          merged.subsettings?.movableLiveChat
+        ),
+        theaterHoverComments.setEnabled(
+          siteEnabled &&
+            merged.features?.["theater-mode"] !== false &&
+            merged.subsettings?.theater?.hoverComments !== false,
+          { commentsSide: merged.subsettings?.theater?.commentsSide ?? "left" }
+        ),
+      ]);
+    } else if (siteId === "twitch") {
+      await movableTwitchLiveChat.setEnabled(
+        siteEnabled && merged.features?.["twitch-movable-live-chat"] === true,
+        merged.subsettings?.twitchMovableLiveChat
+      );
+    } else if (siteId === "ytmusic") {
+      await stickyQueue.setEnabled(
+        siteEnabled && merged.features?.["ytm-sticky-queue"] !== false,
+        merged.subsettings?.ytmusicQueue
+      );
     }
   }
 
   async function init() {
     const stored = await chrome.storage.sync.get([SETTINGS_KEY, LEGACY_SETTINGS_KEY]);
-    await bootstrap(mergeSettings(stored[SETTINGS_KEY] ?? stored[LEGACY_SETTINGS_KEY]));
+    if (!applyGeneration) await applySettings(stored[SETTINGS_KEY] ?? stored[LEGACY_SETTINGS_KEY]);
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "sync") return;
     if (changes[SETTINGS_KEY]) {
-      applySettings(mergeSettings(changes[SETTINGS_KEY].newValue)).catch(() => {});
+      applySettings(changes[SETTINGS_KEY].newValue).catch(() => {});
       return;
     }
     if (changes[LEGACY_SETTINGS_KEY]) {
-      applySettings(mergeSettings(changes[LEGACY_SETTINGS_KEY].newValue)).catch(() => {});
+      applySettings(changes[LEGACY_SETTINGS_KEY].newValue).catch(() => {});
     }
   });
 

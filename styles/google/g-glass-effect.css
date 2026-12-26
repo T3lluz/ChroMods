@@ -45,6 +45,8 @@ div.RNNXgb,
 }
 
 #rcnt .hdzaWe {
+  background-color: color-mix(in srgb, var(--EpFNW, Canvas) 50%, transparent) !important;
+  outline: 8px solid color-mix(in srgb, var(--EpFNW, Canvas) 50%, transparent);
   transition: background-color 0.5s ease-in-out !important;
 }
 

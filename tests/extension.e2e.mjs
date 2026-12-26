@@ -46,7 +46,8 @@ async function launchWithExtension() {
   fs.mkdirSync(userDataDir, { recursive: true });
 
   const context = await chromium.launchPersistentContext(userDataDir, {
-    headless: false,
+    channel: "chromium",
+    headless: true,
     args: [
       `--disable-extensions-except=${extensionPath}`,
       `--load-extension=${extensionPath}`,
@@ -100,7 +101,6 @@ async function run() {
           theater: {
             hideHeader: true,
             hoverComments: true,
-            commentsBlur: false,
             commentsSide: "left",
           },
           feed: { columns: "auto" },
@@ -112,12 +112,18 @@ async function run() {
     await popupPage.waitForSelector(".site-panel-other", { timeout: 10000 });
     await expandAllSitePanels(popupPage);
 
-    const counts = await popupPage.evaluate(() => ({ mods: FEATURE_META.length, sites: SITE_META.length }));
-    assert.equal(await popupPage.locator(".feature-card").count(), counts.mods, "Expected a card for every mod");
+    const ids = await popupPage.locator(".feature-card").evaluateAll(cards =>
+      cards.map(card => card.dataset.feature).sort()
+    );
+    const { featureIds, siteCount } = await popupPage.evaluate(() => ({
+      featureIds: FEATURE_META.map(feature => feature.id).sort(),
+      siteCount: SITE_META.length,
+    }));
+    assert.deepEqual(ids, featureIds, "Expected each registered mod exactly once");
 
     const title = await popupPage.locator(".app-title").textContent();
     assert.match(title ?? "", /ChroMods/);
-    assert.equal(await popupPage.locator(".site-chip").count(), counts.sites, "Expected a chip for every supported site");
+    assert.equal(await popupPage.locator(".site-chip").count(), siteCount, "Expected a chip for every supported site");
     for (const id of ["t3lluz-navigation", "t3lluz-panels", "t3lluz-search"]) {
       assert.ok(await popupPage.locator(`#site-panel-t3lluz input[data-feature="${id}"]`).isChecked());
     }
@@ -222,7 +228,9 @@ async function run() {
 
     const theaterCard = popupPage.locator('.feature-card[data-feature="theater-mode"]');
     const theaterSubs = theaterCard.locator(".subsettings .subsetting-row");
-    assert.equal(await theaterSubs.count(), 5, "Expected 5 theater subsettings");
+    assert.equal(await theaterSubs.count(), 5, "Expected all theater subsettings");
+    const glassComments = theaterCard.locator('input[data-subsetting="commentsBlur"]');
+    assert.ok(await glassComments.isChecked(), "Hover comments default to glass");
     assert.equal(await theaterCard.locator(".subsetting-row").filter({ hasText: "Comments background" }).count(), 0);
 
     const feedCard = popupPage.locator('.feature-card[data-feature="feed-layout"]');
@@ -251,6 +259,7 @@ async function run() {
 
     await theaterCard.locator('label[aria-label="Hover comments"]').click();
     await popupPage.waitForTimeout(250);
+    assert.ok(await glassComments.isDisabled());
     assert.ok(await theaterCard.locator('select[data-subsetting="commentsSide"]').isDisabled());
 
     results.push({ name: "popup UI and theater subsettings", status: "pass" });
@@ -305,6 +314,8 @@ async function run() {
     await theaterFixture.addStyleTag({
       path: path.join(extensionPath, "styles", "youtube", "theater-base.css"),
     });
+    // The content script keeps this on <html>; the fixture only loads the stylesheet.
+    await theaterFixture.evaluate(() => document.documentElement.setAttribute("chromods-theater", ""));
 
     const theaterBounds = await theaterFixture.evaluate(() => {
       const pageManager = document.querySelector("#page-manager");
@@ -333,6 +344,7 @@ async function run() {
 
     const exitBounds = await theaterFixture.evaluate(() => {
       document.querySelector("ytd-watch-flexy").removeAttribute("theater");
+      document.documentElement.removeAttribute("chromods-theater");
       const player = document.querySelector("#movie_player").getBoundingClientRect();
       const controls = document.querySelector(".ytp-chrome-bottom").getBoundingClientRect();
       return { playerRight: player.right, controlsRight: controls.right };
@@ -364,7 +376,7 @@ async function run() {
     assert.ok(cssContent.length > 500, "Content script should inject combined CSS on YouTube");
     assert.match(cssContent, /Immersive search|Compact feed|mini guide/i);
     assert.match(cssContent, /#voice-search-button/);
-    assert.match(cssContent, /#content:has\(\.ytSearchboxComponentInputBoxHasFocus\) #page-manager/);
+    assert.match(cssContent, /html\[chromods-search\]\[chromods-search\] #content #page-manager/);
     assert.match(cssContent, /filter:\s*blur\(20px\)/);
     assert.doesNotMatch(cssContent, /Theater hover comments/i);
 
@@ -390,24 +402,26 @@ async function run() {
 
     results.push({ name: "Toggle updates cleanly without page toast", status: "pass" });
 
-    await popupPage2.locator('.feature-card[data-feature="theater-mode"] label[aria-label="Hover comments"]').click();
+    const theater = popupPage2.locator('.feature-card[data-feature="theater-mode"]');
+    await theater.locator('label[aria-label="Hover comments"]').click();
 
     await ytPage.waitForFunction(() => {
       const css = document.getElementById("chromods-styles")?.textContent ?? "";
-      return css.includes("Theater hover comments") && css.includes("#0f0f0f");
-    }, { timeout: 10000 });
+      return css.includes("Theater hover comments") && css.includes("Theater comments glass");
+    }, null, { timeout: 10000 });
 
-    assert.doesNotMatch(
-      await ytPage.evaluate(() => document.getElementById("chromods-styles")?.textContent ?? ""),
-      /Theater glass|backdrop-filter.*ytd-comments/i
-    );
+    await theater.locator('label[aria-label="Glass comments panel"]').click();
+    await ytPage.waitForFunction(() => {
+      const css = document.getElementById("chromods-styles")?.textContent ?? "";
+      return css.includes("Theater hover comments") && !css.includes("Theater comments glass");
+    }, null, { timeout: 10000 });
 
-    results.push({ name: "Hover comments use solid background only", status: "pass" });
+    results.push({ name: "Hover comments switch between glass and solid", status: "pass" });
 
     await popupPage2.locator('.feature-card[data-feature="feed-layout"] select[data-subsetting="columns"]').selectOption("5");
     await ytPage.waitForFunction(() => {
       const css = document.getElementById("chromods-styles")?.textContent ?? "";
-      return /repeat\(5/.test(css);
+      return css.trimEnd().endsWith("repeat(5, minmax(0, 1fr)) !important;\n}");
     }, { timeout: 10000 });
 
     results.push({ name: "Feed column count subsetting updates live CSS", status: "pass" });
@@ -429,7 +443,7 @@ async function run() {
       assert.ok(voiceHidden, "Voice search button should be hidden with immersive search");
 
       const suggestionsLayout = await ytPage.evaluate(() => {
-        const sb = document.querySelector("yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus)");
+        const sb = document.querySelector("yt-searchbox:has(.ytSearchboxComponentInputBoxHasFocus, input.ytSearchboxComponentInput:focus)");
         const inputWrap = sb?.querySelector(".ytSearchboxComponentInputWrapper");
         const suggestions = sb?.querySelector("#i0, .ytSearchboxComponentSuggestionsContainer");
         if (!sb || !inputWrap || !suggestions) return { ok: false, reason: "missing nodes" };
@@ -443,6 +457,7 @@ async function run() {
             sbStyle.height === "40px" &&
             suggStyle.position === "absolute" &&
             suggRect.top >= inputRect.bottom - 2 &&
+            suggRect.bottom <= window.innerHeight + 1 &&
             Math.abs(suggRect.left - sbRect.left) < 24 &&
             sbRect.top > 0 &&
             sbRect.top < window.innerHeight * 0.45,
@@ -451,6 +466,7 @@ async function run() {
           suggPosition: suggStyle.position,
           inputBottom: inputRect.bottom,
           suggTop: suggRect.top,
+          suggBottom: suggRect.bottom,
           leftDelta: Math.abs(suggRect.left - sbRect.left),
         };
       });

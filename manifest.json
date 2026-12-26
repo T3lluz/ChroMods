@@ -124,17 +124,16 @@
   },
   "content_scripts": [
     {
-      "matches": ["http://*/*", "https://*/*"],
-      "js": ["scripts/dark-proxy.js"],
+      "matches": ["*://*.youtube.com/*", "*://youtube.com/*"],
+      "exclude_matches": ["*://music.youtube.com/*"],
+      "js": ["scripts/observer-throttle.js"],
       "run_at": "document_start",
-      "all_frames": true,
       "world": "MAIN"
     },
     {
       "matches": ["http://*/*", "https://*/*"],
       "js": [
         "scripts/dark-chrome-guard.js",
-        "scripts/vendor/darkreader.js",
         "scripts/dark-sites.js",
         "scripts/dark-mode.js",
         "scripts/sites.js",
@@ -228,7 +227,7 @@
         "*://t3lluz.com/*",
         "*://www.t3lluz.com/*"
       ],
-      "js": ["scripts/sites.js", "scripts/content-script.js"],
+      "js": ["scripts/content-script.js"],
       "run_at": "document_start",
       "all_frames": false
     }

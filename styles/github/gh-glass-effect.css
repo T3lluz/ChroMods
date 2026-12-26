@@ -149,3 +149,13 @@ a.rgh-own-conversation:hover {
 .row-module__timelineBodyRowContainer--ml7YX {
   padding: 0.5em !important;
 }
+
+modal-dialog .search-suggestions,
+details-dialog.Box,
+.Box-sc-g0xbh4-0.gOHzTT.js-notification-shelf-offset-top.color-bg-default,
+.Popover-message,
+.HeaderMetadata-module__stickyContainer--xk69x {
+  background-color: var(--bgColor-inset, Canvas) !important;
+  transition: background-color 0.3s ease-in-out !important;
+  border-radius: 1em !important;
+}

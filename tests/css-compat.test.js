@@ -54,15 +54,12 @@ test("manifest is valid Chrome MV3", () => {
   assert.equal(manifest.name, "ChroMods");
   assert.ok(contentJs.includes("scripts/content-script.js"));
   assert.ok(contentJs.includes("scripts/sites.js"));
-  assert.ok(contentJs.includes("scripts/vendor/darkreader.js"));
+  assert.ok(!contentJs.includes("scripts/vendor/darkreader.js"));
   assert.ok(contentJs.includes("scripts/dark-mode.js"));
   assert.ok(contentJs.includes("scripts/shortcuts.js"));
-  assert.ok(contentJs.includes("scripts/dark-proxy.js"));
+  assert.ok(!contentJs.includes("scripts/dark-proxy.js"));
   assert.ok(contentJs.includes("scripts/dark-chrome-guard.js"));
-  const darkProxy = (manifest.content_scripts || []).find((entry) =>
-    (entry.js || []).includes("scripts/dark-proxy.js")
-  );
-  assert.equal(darkProxy?.world, "MAIN");
+  assert.equal(contentJs.filter(file => file === "scripts/sites.js").length, 1);
   assert.ok(manifest.web_accessible_resources?.[0]?.resources?.includes("styles/*/*.css"));
   assert.ok(manifest.action?.default_popup);
   assert.ok(manifest.permissions.includes("scripting"));
@@ -174,7 +171,7 @@ test("CSS files avoid Firefox-only syntax", () => {
   }
 });
 
-test("theater hover comments uses solid opaque background", () => {
+test("theater hover comments keep a solid fallback when glass is off", () => {
   const css = read(style("youtube", "theater-hover-comments.css"));
   assert.match(css, /background:\s*#0f0f0f/);
   assert.match(css, /background:\s*#ffffff/);
@@ -185,7 +182,7 @@ test("immersive search hides voice search and blurs page content on focus", () =
   const css = read(style("youtube", "immersive-search.css"));
   assert.match(css, /#voice-search-button/);
   assert.match(css, /ytSearchboxComponentVoiceSearchButton/);
-  assert.match(css, /#content:has\(\.ytSearchboxComponentInputBoxHasFocus\) #page-manager/);
+  assert.match(css, /html\[chromods-search\]\[chromods-search\] #content #page-manager/);
   assert.match(css, /filter:\s*blur\(20px\)/);
   assert.match(css, /justify-content:\s*center/);
   assert.match(css, /top:\s*-30vh/);
@@ -194,19 +191,37 @@ test("immersive search hides voice search and blurs page content on focus", () =
   assert.match(css, /calc\(100% \+ 10px\)/);
   assert.match(css, /pointer-events:\s*none/);
   assert.match(css, /ytd-video-preview/);
-  assert.match(css, /transform:\s*scale\(1\.05\)/);
-  assert.match(css, /transform:\s*scale\(1\.1\)/);
-  assert.doesNotMatch(css, /ytd-app:has\(\.ytSearchboxComponentInputBoxHasFocus\)::before/);
-  assert.doesNotMatch(css, /\bscale:/);
+  assert.match(css, /scale:\s*1\.05/);
+  assert.match(css, /scale:\s*1\.1/);
+  assert.doesNotMatch(css, /ytd-app:has\(\.ytSearchboxComponentInputBoxHasFocus, input\.ytSearchboxComponentInput:focus\)::before/);
+  assert.doesNotMatch(css, /\btransform:/);
   assert.doesNotMatch(css, /100vw/);
+});
+
+/* A :has() on the page root is re-checked on every DOM change. YouTube rewrites
+   the seek tooltip per pointer move, which made scrubbing restyle the page. */
+test("default YouTube mods never hang :has() on the page root", () => {
+  const files = [
+    "immersive-search", "compact-sidebar", "hide-filter-chips", "player-blur", "top-bar-blur",
+    "fullscreen-transition", "theater-base", "theater-hide-header", "theater-header-blur",
+    "theater-hover-comments", "feed-layout-compact", "feed-layout-grid",
+  ];
+  for (const file of files) {
+    const css = read(style("youtube", `${file}.css`)).replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.doesNotMatch(css, /:has\(/, file);
+  }
+  const js = read("scripts/content-script.js");
+  for (const name of ["search", "theater", "home", "fullscreen", "fs-exiting"]) {
+    assert.ok(js.includes(`chromods-${name}`), name);
+  }
 });
 
 test("theater hide header stays out of fullscreen", () => {
   const css = read(style("youtube", "theater-hide-header.css"));
-  assert.match(css, /padding-bottom:\s*24px/);
-  assert.match(css, /top:\s*-40px/);
+  assert.match(css, /translate: 0 calc\(-100% \+ 16px\)/);
+  assert.doesNotMatch(css, /transition:.*top /);
   assert.match(css, /focus-within/);
-  assert.match(css, /\[theater\]:not\(\[hidden\]\):not\(\[fullscreen\]\)/);
+  assert.match(css, /html\[chromods-theater\]/);
 });
 
 test("theater layout follows zen view height and resets control bounds on exit", () => {
@@ -217,7 +232,7 @@ test("theater layout follows zen view height and resets control bounds on exit",
   assert.match(css, /margin:\s*0/);
   assert.match(css, /ytd-watch-flexy:not\(\[theater\]\):not\(\[fullscreen\]\) \.ytp-chrome-bottom/);
   assert.match(css, /width:\s*calc\(100% - 24px\)/);
-  assert.match(css, /ytd-app:has\(ytd-watch-flexy\[fullscreen\]\) #page-manager/);
+  assert.match(css, /html\[chromods-fullscreen\] ytd-app #page-manager/);
   assert.match(css, /ytd-mini-guide-renderer/);
   assert.doesNotMatch(css, /ytd-masthead\[theater/);
   assert.doesNotMatch(css, /#player-full-bleed-container/);
@@ -226,10 +241,10 @@ test("theater layout follows zen view height and resets control bounds on exit",
   assert.doesNotMatch(css, /transition:\s*all/);
 });
 
-test("theater header blur matches player blur frosted glass", () => {
+test("theater header blurs behind the visible bar once", () => {
   const css = read(style("youtube", "theater-header-blur.css"));
-  assert.match(css, /backdrop-filter:\s*blur\(5px\)/);
-  assert.match(css, /background-color:\s*#0001/);
+  assert.match(css, /backdrop-filter:\s*blur\(10px\)/);
+  assert.match(css, /#frosted-glass/);
   assert.match(css, /#background\.ytd-masthead/);
 });
 
@@ -239,7 +254,8 @@ test("fullscreen transition scales with FLIP classes and hides player chrome", (
   assert.match(css, /transform-origin:\s*0 0/);
   assert.match(css, /ytm-fs-exiting/);
   assert.match(css, /\.ytp-chrome-bottom/);
-  assert.match(css, /prefers-reduced-motion/);
+  assert.match(read("scripts/content-script.js"), /prefersReducedMotion\(\) \|\| document.hidden/);
+  assert.match(css, /html\[chromods-fs-exiting\] ytd-player/);
   assert.doesNotMatch(css, /transition:\s*all/);
   assert.doesNotMatch(css, /\bscale:/);
   assert.doesNotMatch(css, /@-moz-document/);
@@ -291,6 +307,7 @@ test("the sticky queue docks the player page's side panel and reserves its colum
   assert.match(css, /--ytmusic-nav-bar-height/);
   assert.match(css, /--ytmusic-player-bar-height/);
   assert.match(css, /padding-right:\s*var\(--chromods-ytm-queue-rail\)\s*!important/);
+  assert.doesNotMatch(css, /transition:\s*(padding-right|right) /);
   // The album-art column has no room in the rail.
   assert.match(css, /#main-panel\s*\{[^}]*display:\s*none/);
   // Collapsing slides the rail out and gives its column back.
@@ -319,8 +336,8 @@ test("the sticky queue rail is resizable, collapsible, and remembers both", () =
   assert.match(css, /\.ytm-queue-handle\s*\{[^}]*touch-action:\s*none/);
   assert.match(css, /\.ytm-queue-toggle/);
   // Both controls ride the rail's edge, so they follow a resize and a collapse.
-  assert.match(css, /\.ytm-queue-handle\s*\{[^}]*right:\s*var\(--chromods-ytm-queue-rail/);
-  assert.match(css, /\.ytm-queue-toggle\s*\{[^}]*right:\s*var\(--chromods-ytm-queue-rail/);
+  assert.match(css, /\.ytm-queue-handle\s*\{[^}]*transform:\s*translateX\(calc\(-1 \* var\(--chromods-ytm-queue-rail/);
+  assert.match(css, /\.ytm-queue-toggle\s*\{[^}]*transform:\s*translateX\(calc\(-1 \* var\(--chromods-ytm-queue-rail/);
   // Dragging must track the pointer rather than lag a transition behind it.
   assert.match(css, /html\.ytm-queue-resizing[^{]*\{[^}]*transition:\s*none/);
   // The rail is parked below the viewport, so a load must snap, not slide up.
@@ -383,18 +400,18 @@ test("the sticky queue is wired up as a YouTube Music mod", () => {
   assert.ok(manifest.web_accessible_resources[0].matches.includes("*://*.youtube.com/*"));
 });
 
-test("immersive search uses transform scale without compounding the scale property", () => {
+test("immersive search scales independently of YouTube transforms", () => {
   const css = read(style("youtube", "immersive-search.css"));
-  assert.match(css, /transform:\s*scale\(1\.05\)/);
-  assert.match(css, /transform:\s*scale\(1\.1\)/);
-  assert.doesNotMatch(css, /\bscale:/);
+  assert.match(css, /scale:\s*1\.05/);
+  assert.match(css, /scale:\s*1\.1/);
+  assert.doesNotMatch(css, /\btransform:/);
 });
 
 test("compact sidebar never reserves rail space in fullscreen", () => {
   const css = read(style("youtube", "compact-sidebar.css"));
   assert.match(css, /guide-persistent-and-visible/);
   assert.match(css, /margin-left:\s*80px/);
-  assert.match(css, /ytd-watch-flexy\[fullscreen\]/);
+  assert.match(css, /html:not\(\[chromods-fullscreen\]\) ytd-app/);
   assert.doesNotMatch(css, /body:not\(:has\(\[mini-guide-visible/);
   assert.doesNotMatch(css, /YouTube Studio/);
 });
@@ -431,8 +448,8 @@ test("github glass and layout mods skip page transparency", () => {
   assert.match(borders, /border-radius:\s*0\.5em/);
   assert.doesNotMatch(borders, /^table,/m);
   assert.doesNotMatch(borders, /^td,/m);
-  assert.doesNotMatch(borders, /background:\s*none/);
-  assert.doesNotMatch(borders, /background-color:\s*transparent/);
+  assert.match(borders, /repos-split-pane-content/);
+  assert.match(borders, /background:\s*none/);
 
   const hover = read(style("github", "gh-hover.css"));
   assert.match(hover, /\.feed-left-sidebar:hover/);
@@ -493,13 +510,10 @@ test("google search mods skip page transparency", () => {
 
 test("duckduckgo mods skip page and header transparency", () => {
   const search = read(style("duckduckgo", "ddg-immersive-search.css"));
-  assert.match(search, /#searchbox_input:focus/);
-  assert.match(search, /\[data-testid="searchbox-form"\]:focus-within/);
-  assert.match(search, /#react-search-form:focus-within/);
+  assert.match(search, /#search_form > div\[data-expanded\]/);
   assert.match(search, /#web_content_wrapper/);
   assert.match(search, /filter:\s*blur\(20px\)/);
-  assert.match(search, /transform:\s*scale\(0\.98\)/);
-  assert.match(search, /transition:\s*\n?\s*filter 0\.3s ease-in-out/);
+  assert.doesNotMatch(search, /:focus|transform:/);
   assert.doesNotMatch(search, /transition:\s*all/);
   assert.doesNotMatch(search, /\bscale:/);
   assert.doesNotMatch(search, /&\s*[:{]/);
@@ -551,7 +565,7 @@ test("gmail mods skip page transparency and nested ampersands", () => {
 
   const hidden = read(style("gmail", "gmail-hidden.css"));
   assert.match(hidden, /div\.apa\.nH\.oy8Mbf/);
-  assert.match(hidden, /\.adC/);
+  assert.doesNotMatch(hidden, /\.adC/);
   assert.doesNotMatch(hidden, /\[jsname="h50Ewe"\]/);
   assert.doesNotMatch(hidden, /&\s*[:{]/);
 
@@ -599,16 +613,16 @@ test("gemini mods skip page transparency and nested ampersands", () => {
   assert.doesNotMatch(other, /--gem-sys-color--surface:\s*#00000000/);
 
   const hover = read(style("gemini", "gemini-hover.css"));
-  assert.match(hover, /bard-sidenav:hover/);
-  assert.match(hover, /mat-sidenav:hover/);
+  assert.doesNotMatch(hover, /bard-sidenav:hover/);
+  assert.doesNotMatch(hover, /mat-sidenav:hover/);
   assert.match(hover, /top-bar-actions:hover/);
-  assert.match(hover, /opacity:\s*0\.01/);
+  assert.match(hover, /opacity:\s*0\s*!important/);
   assert.doesNotMatch(hover, /&\s*[:{]/);
 
   const glass = read(style("gemini", "gemini-input-code.css"));
   assert.match(glass, /\.code-block/);
-  assert.match(glass, /--gem-sys-color--surface-container-high/);
-  assert.doesNotMatch(glass, /light-dark\(#fff8/);
+  assert.match(glass, /\.dark-theme/);
+  assert.match(glass, /light-dark\(#fff8/);
   assert.doesNotMatch(glass, /&\s*[:{]/);
 });
 
@@ -625,14 +639,15 @@ test("x mods skip page transparency and nested ampersands", () => {
   assert.match(layout, /top:\s*-50px/);
 
   const hover = read(style("x", "x-hover.css"));
-  assert.match(hover, /header\[role="banner"\]:hover/);
-  assert.match(hover, /\[data-testid="sidebarColumn"\]:hover/);
+  assert.match(hover, /r-vacyoi\.r-ttdzmv:hover/);
+  assert.match(hover, /r-is05cd:focus-within/);
+  assert.doesNotMatch(hover, /sidebarColumn/);
   assert.doesNotMatch(hover, /&\s*[:{]/);
 
   const thanks = read(style("x", "x-no-thanks.css"));
   assert.match(thanks, /Subscribe to Premium/);
   assert.match(thanks, /super-upsell-UpsellCardRenderProperties/);
-  assert.match(thanks, /premium/);
+  assert.doesNotMatch(thanks, /href\*="premium"/);
 });
 
 test("twitch mods skip page transparency and nested ampersands", () => {
@@ -795,6 +810,7 @@ test("content script maps features and theater subsettings", () => {
   assert.match(js, /theater-base\.css/);
   assert.match(js, /theater-header-blur\.css/);
   assert.match(js, /theater-hover-comments\.css/);
+  assert.match(js, /theater-comments-blur\.css/);
   assert.match(js, /subsettings/);
   assert.match(js, /"immersive-search"/);
   assert.match(js, /"feed-layout"/);
@@ -904,7 +920,7 @@ test("popup applies toggles through storage without page messaging", () => {
   assert.match(js, /CHROMODS_DARK_THEME_UPDATE/);
   assert.match(js, /queueDarkThemeSave/);
   assert.match(js, /readDarkConfigFromUi/);
-  assert.match(js, /__chromodsApplyDarkTheme/);
+  assert.match(js, /sendDarkThemeMessage\(tabId, next, enabled\)/);
   assert.match(js, /requestAnimationFrame/);
   assert.match(js, /executeScript/);
   assert.match(js, /chromodsSetShortcut/);
@@ -1153,7 +1169,9 @@ test("global dark mode uses Dark Reader and remembers per host", () => {
   assert.match(html, /scripts\/shortcuts\.js/);
   assert.match(popup, /chromodsSetDarkSite/);
   assert.match(popup, /ensureDarkModeScript/);
-  assert.match(popup, /world:\s*"MAIN"/);
+  assert.match(background, /inject\("scripts\/dark-proxy.js", "MAIN"\)/);
+  assert.match(background, /inject\("scripts\/vendor\/darkreader.js", "ISOLATED"\)/);
+  assert.match(background, /documentIds: \[sender.documentId\]/);
   assert.match(darkSites, /chroModsDarkMode/);
   assert.match(darkSites, /chromodsDarkHostFromUrl/);
   assert.match(darkSites, /chromods-dark-wipe/);
@@ -1165,7 +1183,7 @@ test("global dark mode uses Dark Reader and remembers per host", () => {
   assert.match(darkSites, /chromodsPageLooksNativelyDark/);
   assert.match(darkMode, /DarkReader\.enable/);
   assert.match(darkMode, /DR_FIXES/);
-  assert.match(darkMode, /__chromodsApplyDarkTheme/);
+  assert.match(darkMode, /applyIncomingTheme\(message.config/);
   assert.match(darkMode, /DarkReader\.enable\(\s*theme/);
   assert.doesNotMatch(darkMode, /backdrop-filter/);
   assert.doesNotMatch(darkMode, /chromodsDarkAdjustmentFilters/);
@@ -1214,4 +1232,36 @@ test("README lists every live site and is generated from metadata", () => {
   assert.doesNotMatch(generator, /Chrome MV3 theming mods for YouTube, GitHub/);
   assert.match(readme, /icons\/icon\.svg/);
   assert.match(readme, /Generated by scripts\/generate-readme\.mjs/);
+});
+
+test("every mod has matching defaults and a stylesheet or controller", () => {
+  const popup = read("scripts/popup.js").split("const appEl =")[0];
+  const meta = new Function(read("scripts/sites.js") + popup + "\nreturn FEATURE_META;")();
+  const content = read("scripts/content-script.js");
+  const background = read("scripts/background.js");
+  const defaults = source => {
+    const features = source.match(/const DEFAULT_SETTINGS = \{[\s\S]*?features: (\{[^}]*\})/);
+    return new Function(`return ${features[1]};`)();
+  };
+  const expected = Object.fromEntries(meta.map(m => [m.id, m.defaultEnabled !== false]));
+  assert.equal(Object.keys(expected).length, meta.length);
+  assert.deepEqual(defaults(background), expected);
+  assert.deepEqual(defaults(content), expected);
+  const controllers = new Set(["theater-mode", "feed-layout", "movable-live-chat", "twitch-movable-live-chat"]);
+  for (const { id, site } of meta) {
+    if (!controllers.has(id)) assert.ok(content.includes(`"styles/${site}/${id}.css"`), id);
+  }
+});
+
+test("music player layouts respect fullscreen and leave browse docking separate", () => {
+  for (const id of ["ytm-centered-player", "ytm-immersive-player", "ytm-player-bar"]) {
+    assert.match(read(style("ytmusic", id + ".css")), /:not\(\[player-ui-state="FULLSCREEN"\]\)/);
+  }
+  const player = read(style("ytmusic", "ytm-centered-player.css"));
+  assert.match(player, /\[player-page-open\]/);
+  assert.match(player, /:focus-within/);
+  assert.match(player, /prefers-reduced-motion/);
+  assert.match(read(style("ytmusic", "ytm-hover.css")), /@media \(hover: hover\)/);
+  assert.match(read(style("twitch", "twitch-theater.css")), /persistent-player--theatre/);
+  assert.match(read(style("youtube", "early-new-to-you.css")), /page-subtype="home"/);
 });

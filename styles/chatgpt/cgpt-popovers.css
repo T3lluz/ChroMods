@@ -7,7 +7,6 @@
 [role="alertdialog"],
 form[data-type="unified-composer"] [role="listbox"],
 form[data-type="unified-composer"] ul,
-[data-radix-popper-content-wrapper] div[class*="bg-token-"],
 div[class*="popover"][class*="bg-token-"] {
   --main-surface-primary: var(--cgpt-glass-menu) !important;
   background: var(--cgpt-glass-menu) !important;
@@ -30,4 +29,19 @@ div[class*="popover"][class*="bg-token-"] {
 form[data-type="unified-composer"] [role="listbox"] input,
 form[data-type="unified-composer"] [role="listbox"] div {
   color: var(--cgpt-glass-text-primary) !important;
+}
+
+#root:has(nav[aria-label="Settings"]) section > div > div[style*="--color-background-panel"] {
+  background: var(--cgpt-glass-panel) !important;
+  background-image: none !important;
+  backdrop-filter: blur(var(--cgpt-blur)) saturate(120%) !important;
+  border-color: var(--cgpt-border-strong) !important;
+  box-shadow: var(--cgpt-shadow-soft) !important;
+}
+
+nav[aria-label="Settings"] [data-sidebar-header-search="true"] {
+  background: var(--cgpt-glass-weak) !important;
+  background-image: none !important;
+  backdrop-filter: blur(var(--cgpt-blur)) !important;
+  border: 1px solid var(--cgpt-border) !important;
 }

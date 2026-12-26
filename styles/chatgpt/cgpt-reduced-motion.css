@@ -4,6 +4,8 @@
     scroll-behavior: auto !important;
   }
 
+  [data-app-shell-main-titlebar="true"] nav[aria-label="Breadcrumb"] > a,
+  [data-app-shell-main-titlebar="true"] [data-app-shell-header-obstacle="true"] button,
   .sticky.top-0.z-30,
   div[class*="tall:sticky"][class*="top-header-height"],
   div[class*="pt-(--sidebar-section-first-margin-top)"][class*="tall:sticky"],
@@ -16,6 +18,16 @@
   #page-header a[href="/"],
   #page-header [data-testid="share-chat-button"],
   #page-header [data-testid="conversation-options-button"] {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-app-shell-frame="true"] [data-dot-composer] [data-composer-surface-variant],
+  [data-app-shell-frame="true"] form[data-chatgpt-composer] [data-composer-surface-variant],
+  [data-app-shell-frame="true"] form[data-chatgpt-composer] button[data-composer-navigation-target],
+  [data-app-shell-frame="true"] button[data-app-shell-sidebar-trigger="true"] {
     transition-duration: 0.001ms !important;
     animation-duration: 0.001ms !important;
   }

@@ -106,7 +106,7 @@ function buildReadme({ version, sites, features }) {
   </p>
 </div>
 
-The popup detects the active tab and shows that site's mods first. Search the header to jump to a site or mod. A moon/sun toggle can force dark mode on **any website** (Dark Reader engine), with per-site brightness, contrast, sepia, and grayscale in Settings. Sites that already ship a native dark theme are left alone by default. Keyboard shortcuts live in the same settings panel. Unsupported sites get a compact tag and a **Request styling** action that opens a GitHub issue (or an existing one) on this repo.
+The popup detects the active tab and shows that site's mods first. Search the header to jump to a site or mod. A moon/sun toggle can force dark mode on **any website** (Dark Reader engine), with per-site brightness, contrast, sepia, and grayscale in Settings. ChroMods loads Dark Reader only when a site needs it. By default it skips pages that already use a native dark theme. Keyboard shortcuts live in the same settings panel. Unsupported sites get a compact tag and a **Request styling** action that opens a GitHub issue (or an existing one) on this repo.
 
 | | Site | Mods | Hosts |
 | :---: | --- | ---: | --- |
@@ -146,6 +146,9 @@ The install command above remains as a fallback if you prefer a terminal.
 npm install                 # playwright for e2e
 npm test                    # manifest, CSS compatibility, install, and wiring
 npm run test:e2e            # popup UI, theater geometry, and YouTube injection
+npm run test:runtime        # dark mode, every mod switch, and chat dragging
+node tests/validate-css.mjs # check every stylesheet with Chromium's CSS parser
+node tests/startup.mjs      # measure startup, or pass two unpacked folders to compare
 npm run test:fullscreen     # the fullscreen scale transition, offline fixture
 npm run test:ytmusic        # the YouTube Music queue rail, offline fixture
 npm run readme              # regenerate this README from live feature metadata

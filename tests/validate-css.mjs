@@ -13,7 +13,7 @@ for (const dir of fs.readdirSync(path.join(root, "styles"))) {
   }
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: "chromium" });
 const page = await browser.newPage();
 await page.setContent("<!doctype html><title>css</title>");
 
@@ -83,6 +83,7 @@ for (const rel of files) {
 await browser.close();
 
 if (problems.length) {
+  process.exitCode = 1;
   console.log("PROBLEMS:");
   for (const p of problems) console.log(" -", p);
 } else {

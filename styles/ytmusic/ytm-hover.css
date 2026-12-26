@@ -1,0 +1,54 @@
+/* Zen Internet hover navigation. Keep touch and keyboard navigation available. */
+@media (hover: hover) {
+  ytmusic-guide-renderer,
+  ytmusic-nav-bar,
+  ytmusic-section-list-renderer ytmusic-chip-cloud-renderer {
+    opacity: 0.01 !important;
+    transition: opacity 0.5s ease-in-out !important;
+  }
+
+  ytmusic-guide-renderer:is(:hover, :focus-within),
+  ytmusic-nav-bar:is(:hover, :focus-within),
+  ytmusic-section-list-renderer ytmusic-chip-cloud-renderer:is(:hover, :focus-within) {
+    opacity: 1 !important;
+  }
+}
+
+#guide-wrapper {
+  border: none !important;
+}
+
+#nav-bar-divider,
+#browse-page > #background {
+  display: none !important;
+}
+
+@media (hover: hover) {
+  ytmusic-section-list-renderer ytmusic-chip-cloud-renderer {
+    height: fit-content !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transition: opacity 0.3s ease-in-out !important;
+  }
+
+  ytmusic-section-list-renderer ytmusic-chip-cloud-renderer:not(:hover, :focus-within) {
+    opacity: 0 !important;
+  }
+}
+
+@media (hover: hover) {
+  #nav-bar-background,
+  #mini-guide-background {
+    border: none !important;
+    height: 0 !important;
+    width: 0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ytmusic-guide-renderer,
+  ytmusic-nav-bar,
+  ytmusic-section-list-renderer ytmusic-chip-cloud-renderer {
+    transition: none !important;
+  }
+}

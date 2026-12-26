@@ -1,28 +1,18 @@
-/* gemini-hover — hide the conversation sidenav and top chrome until hover */
-bard-sidenav,
-mat-sidenav,
-.mat-drawer:not(.mat-sidenav-content):not(mat-sidenav-content),
-.mat-sidenav,
-.side-nav-menu-button,
-.boqOnegoogleliteOgbOneGoogleBar,
-top-bar-actions {
-  opacity: 0.01 !important;
-  transition: opacity 0.3s ease-in-out !important;
-}
+/* gemini-hover — hide the sidebar button and top chrome until hover */
+@media (hover: hover) {
+  .side-nav-menu-button,
+  .boqOnegoogleliteOgbOneGoogleBar,
+  top-bar-actions {
+    opacity: 0 !important;
+    transition: opacity 0.3s ease-in-out !important;
+  }
 
-bard-sidenav:hover,
-bard-sidenav:focus-within,
-mat-sidenav:hover,
-mat-sidenav:focus-within,
-.mat-drawer:not(.mat-sidenav-content):not(mat-sidenav-content):hover,
-.mat-drawer:not(.mat-sidenav-content):not(mat-sidenav-content):focus-within,
-.mat-sidenav:hover,
-.mat-sidenav:focus-within,
-.side-nav-menu-button:hover,
-.side-nav-menu-button:focus-within,
-.boqOnegoogleliteOgbOneGoogleBar:hover,
-.boqOnegoogleliteOgbOneGoogleBar:focus-within,
-top-bar-actions:hover,
-top-bar-actions:focus-within {
-  opacity: 1 !important;
+  .side-nav-menu-button:hover,
+  .side-nav-menu-button:focus-within,
+  .boqOnegoogleliteOgbOneGoogleBar:hover,
+  .boqOnegoogleliteOgbOneGoogleBar:focus-within,
+  top-bar-actions:hover,
+  top-bar-actions:focus-within {
+    opacity: 1 !important;
+  }
 }

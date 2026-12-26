@@ -1,0 +1,68 @@
+/* Zen Internet floating player bar. Keep the scrubber and volume popup unclipped. */
+ytmusic-app-layout:not([player-ui-state="FULLSCREEN"]) :is(ytmusic-player-bar, #player-bar-background) {
+  margin: 1vw !important;
+  width: 98vw !important;
+  border-radius: 1em !important;
+  box-sizing: border-box !important;
+  background-color: #0002 !important;
+}
+
+ytmusic-app-layout:not([player-ui-state="FULLSCREEN"]) #player-bar-background {
+  box-shadow:
+    rgba(0, 0, 0, 0.15) 0px -36px 30px inset,
+    rgba(0, 0, 0, 0.1) 0px -79px 40px inset,
+    rgba(0, 0, 0, 0.06) 0px 2px 1px,
+    rgba(0, 0, 0, 0.09) 0px 4px 2px,
+    rgba(0, 0, 0, 0.09) 0px 8px 4px,
+    rgba(0, 0, 0, 0.09) 0px 16px 8px,
+    rgba(0, 0, 0, 0.09) 0px 32px 16px !important;
+}
+
+ytmusic-app-layout:not([player-page-open]):not([player-ui-state="FULLSCREEN"]) #player-bar-background {
+  background-color: #0005 !important;
+}
+
+ytmusic-player-expanding-menu {
+  background-color: #000 !important;
+  border-radius: 1em !important;
+}
+
+html.ytm-queue-docked {
+  --chromods-ytm-queue-bottom: calc(var(--ytmusic-player-bar-height, 72px) + 2vw) !important;
+}
+
+@media (min-width: 1100px) {
+  ytmusic-app-layout:not([player-ui-state="FULLSCREEN"]) ytmusic-player-bar #left-controls {
+    position: absolute !important;
+    bottom: 15px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: fit-content !important;
+  }
+
+  ytmusic-app-layout:not([player-ui-state="FULLSCREEN"]) ytmusic-player-bar .middle-controls {
+    max-width: 30vw !important;
+    position: absolute !important;
+    left: 1vw !important;
+    bottom: 15px !important;
+  }
+
+  ytmusic-app-layout:not([player-ui-state="FULLSCREEN"]) ytmusic-player-bar #left-controls .time-info {
+    position: absolute !important;
+    bottom: -10px !important;
+    width: 100% !important;
+    text-align: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ytmusic-app-layout:not([player-ui-state="FULLSCREEN"]) :is(ytmusic-player-bar, #player-bar-background) {
+    transition: background-color 0.5s ease-in-out !important;
+  }
+}
+
+ytmusic-app-layout[player-visible]:not([player-page-open]) #browse-page {
+  padding-bottom: calc(var(--ytmusic-player-bar-height, 72px) + 2vw) !important;
+}

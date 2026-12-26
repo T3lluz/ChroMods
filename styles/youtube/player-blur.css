@@ -1,29 +1,28 @@
 /* yt-New player blur — frosted glass controls (Zen Internet / my-internet) */
 
-/* Every control gets its own glass circle or pill. */
+/* Keep the right controls and time display on a single glass layer. */
 .ytp-left-controls .ytp-play-button,
 .ytp-left-controls .ytp-volume-area,
 .ytp-left-controls .ytp-chapter-container > button,
 .ytp-left-controls .ytp-prev-button,
 .ytp-left-controls .ytp-next-button,
 .ytp-left-controls .ytp-live-badge,
-.ytp-left-controls .ytp-time-display.notranslate > span,
-.ytp-right-controls > .ytp-button {
-  -webkit-backdrop-filter: blur(20px) !important;
-  backdrop-filter: blur(20px) !important;
+.ytp-left-controls .ytp-time-display.notranslate > span {
+  -webkit-backdrop-filter: blur(5px) !important;
+  backdrop-filter: blur(5px) !important;
   background-color: #0001 !important;
 }
 
 /* The current player ("delhi") groups the time and the right-hand buttons
    into pills of its own, so the glass goes on the pill. Fullscreen adds the
    quick actions (like, comments, share), the grid chevron and the title. */
-.ytp-delhi-modern .ytp-time-wrapper,
-.ytp-delhi-modern .ytp-right-controls,
+.ytp-time-wrapper,
+.ytp-right-controls,
 .ytp-delhi-modern yt-player-quick-action-buttons,
 .ytp-delhi-modern .ytp-fullscreen-grid-expand-button,
 .ytp-delhi-modern yt-player-overlay-video-details-renderer {
-  -webkit-backdrop-filter: blur(20px) !important;
-  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(5px) !important;
+  backdrop-filter: blur(5px) !important;
   background-color: #0001 !important;
 }
 
@@ -31,16 +30,32 @@
   padding: 0 12px !important;
 }
 
-.ytp-delhi-modern .ytp-left-controls .ytp-time-wrapper span,
-.ytp-delhi-modern .ytp-right-controls .ytp-button {
+.ytp-left-controls .ytp-time-wrapper .ytp-time-display.notranslate > span,
+.ytp-left-controls .ytp-time-wrapper.ytp-time-display.notranslate > span {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   background-color: transparent !important;
 }
 
+/* Older players have no native rounding on the control groups. */
+.html5-video-player:not(.ytp-delhi-modern) :is(.ytp-right-controls, .ytp-time-wrapper) {
+  border-radius: 9999px !important;
+}
+
 /* Menus. */
 .ytp-popup {
-  -webkit-backdrop-filter: blur(24px) !important;
-  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
   background-color: #0007 !important;
+}
+
+/* YouTube fades controls without removing them. Stop sampling live frames
+   while they are invisible, including during the fullscreen scale. */
+.html5-video-player:is(.ytp-autohide, .ytm-fs-animating) :is(
+  .ytp-left-controls .ytp-play-button, .ytp-volume-area, .ytp-chapter-container > button,
+  .ytp-prev-button, .ytp-next-button, .ytp-live-badge, .ytp-time-display.notranslate > span,
+  .ytp-time-wrapper, .ytp-right-controls, yt-player-quick-action-buttons,
+  .ytp-fullscreen-grid-expand-button, yt-player-overlay-video-details-renderer
+) {
+  backdrop-filter: none !important;
 }

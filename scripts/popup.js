@@ -34,7 +34,7 @@ const THEATER_SUBSETTINGS = [
   {
     id: "headerBlur",
     title: "Blur header",
-    description: "Frosted-glass blur on the masthead, matching player controls.",
+    description: "Keep the header frosted in theater even when Top bar blur is off.",
     type: "toggle",
   },
   {
@@ -46,7 +46,7 @@ const THEATER_SUBSETTINGS = [
   {
     id: "commentsBlur",
     title: "Glass comments panel",
-    description: "Frosted-glass background on the hover comments panel instead of solid.",
+    description: "Use the top bar's frosted glass behind hover comments.",
     type: "toggle",
     dependsOn: "hoverComments",
   },
@@ -133,7 +133,17 @@ const FEATURE_META = [
     subsettingsKey: "feed",
   },
   {
+    id: "early-new-to-you",
+    site: "youtube",
+    category: "feed",
+    title: "New to you first",
+    description: "Move the last home filter, usually New to you, next to All.",
+    defaultEnabled: false,
+    conflictsWith: "hide-filter-chips",
+  },
+  {
     id: "hide-filter-chips",
+    conflictsWith: "early-new-to-you",
     category: "feed",
     title: "Hide filter chips",
     description: "Remove the category chip bar and header row on the home feed.",
@@ -156,7 +166,7 @@ const FEATURE_META = [
     id: "compact-sidebar",
     category: "navigation",
     title: "Compact sidebar",
-    description: "Icon-only guide sidebar with a cleaner, minimal layout.",
+    description: "Show icons and channel avatars in rounded guide buttons.",
     conflictsWith: "hide-side-guide",
   },
   {
@@ -211,7 +221,7 @@ const FEATURE_META = [
     id: "better-captions",
     category: "player",
     title: "Better captions",
-    description: "Frosted background behind each caption line, with no extra box around it.",
+    description: "Frost the caption window behind the subtitles.",
     defaultEnabled: false,
   },
   {
@@ -238,6 +248,38 @@ const FEATURE_META = [
     conflictsWith: "overlay-live-chat",
     subsettings: MOVABLE_LIVE_CHAT_SUBSETTINGS,
     subsettingsKey: "movableLiveChat",
+  },
+  {
+    id: "ytm-hover",
+    site: "ytmusic",
+    category: "navigation",
+    title: "Hover navigation",
+    description: "Reveal the guide, top bar and filter chips on hover or keyboard focus.",
+    defaultEnabled: false,
+  },
+  {
+    id: "ytm-centered-player",
+    site: "ytmusic",
+    category: "player",
+    title: "Centered player",
+    description: "Center the artwork on wide screens. Hover the right edge to open the queue.",
+    defaultEnabled: false,
+  },
+  {
+    id: "ytm-player-bar",
+    site: "ytmusic",
+    category: "player",
+    title: "Floating player bar",
+    description: "Round the player bar and center playback controls on wide screens.",
+    defaultEnabled: false,
+  },
+  {
+    id: "ytm-immersive-player",
+    site: "ytmusic",
+    category: "player",
+    title: "Rounded player",
+    description: "Round the artwork and float the mini player when the sticky queue is off.",
+    defaultEnabled: false,
   },
   {
     id: "ytm-sticky-queue",
@@ -305,7 +347,7 @@ const FEATURE_META = [
     site: "github",
     category: "appearance",
     title: "Softer borders",
-    description: "Drop table borders and round file, tab, and header edges.",
+    description: "Soften file tables, editors, tabs and headers.",
   },
   {
     id: "gh-remove-borders",
@@ -369,7 +411,7 @@ const FEATURE_META = [
     site: "duckduckgo",
     category: "search",
     title: "Immersive search",
-    description: "Blur and scale the page when the search box is focused.",
+    description: "Blur results while search suggestions are open.",
   },
   {
     id: "ddg-immersive-popup",
@@ -440,14 +482,14 @@ const FEATURE_META = [
     site: "gmail",
     category: "feed",
     title: "Hide extras",
-    description: "Hide leftover promo chrome and the thread extras column.",
+    description: "Hide the extra promo panel in Gmail.",
   },
   {
     id: "gmail-preview",
     site: "gmail",
     category: "feed",
     title: "Preview restyle",
-    description: "Card-style conversation chrome; leaves the email body alone.",
+    description: "Clear conversation header fills without changing the message body.",
     defaultEnabled: false,
   },
   {
@@ -490,7 +532,7 @@ const FEATURE_META = [
     site: "gemini",
     category: "navigation",
     title: "Hover chrome",
-    description: "Hide the conversation sidebar and top actions until hover.",
+    description: "Reveal the sidebar button and top actions on hover or keyboard focus.",
     defaultEnabled: false,
   },
   {
@@ -528,6 +570,14 @@ const FEATURE_META = [
     category: "feed",
     title: "Hide Premium",
     description: "Remove Premium subscribe, footer, and upsell cards.",
+  },
+  {
+    id: "twitch-theater",
+    site: "twitch",
+    category: "player",
+    title: "Theater layout",
+    description: "Hide navigation in theater mode, round the main panel and highlight the chat tray.",
+    defaultEnabled: false,
   },
   {
     id: "twitch-no-footer",
@@ -748,6 +798,7 @@ function mergeFeatureSettings(storedFeatures = {}) {
     ])
   );
 
+  if (merged["early-new-to-you"]) merged["hide-filter-chips"] = false;
   if (merged["hide-side-guide"]) merged["compact-sidebar"] = false;
   if (merged["movable-live-chat"]) merged["overlay-live-chat"] = false;
   return merged;
@@ -1437,7 +1488,7 @@ async function updateThemeToggle() {
 
 async function ensureDarkModeScript(tabId) {
   try {
-    await chrome.tabs.sendMessage(tabId, { type: CHROMODS_DARK_PING });
+    await chrome.tabs.sendMessage(tabId, { type: CHROMODS_DARK_PING }, { frameId: 0 });
     return true;
   } catch {
     let already = false;
@@ -1452,7 +1503,7 @@ async function ensureDarkModeScript(tabId) {
     }
     if (already) {
       try {
-        await chrome.tabs.sendMessage(tabId, { type: CHROMODS_DARK_PING });
+        await chrome.tabs.sendMessage(tabId, { type: CHROMODS_DARK_PING }, { frameId: 0 });
         return true;
       } catch {
         return false;
@@ -1460,22 +1511,11 @@ async function ensureDarkModeScript(tabId) {
     }
     const isolatedFiles = [
       "scripts/dark-chrome-guard.js",
-      "scripts/vendor/darkreader.js",
       "scripts/dark-sites.js",
       "scripts/dark-mode.js",
       "scripts/sites.js",
       "scripts/shortcuts.js",
     ];
-    try {
-      await chrome.scripting.executeScript({
-        target: { tabId, allFrames: true },
-        files: ["scripts/dark-proxy.js"],
-        world: "MAIN",
-        injectImmediately: true,
-      });
-    } catch {
-      /* MAIN-world inject can fail on some child frames */
-    }
     try {
       await chrome.scripting.executeScript({
         target: { tabId, allFrames: true },
@@ -1494,7 +1534,7 @@ async function ensureDarkModeScript(tabId) {
       }
     }
     try {
-      await chrome.tabs.sendMessage(tabId, { type: CHROMODS_DARK_PING });
+      await chrome.tabs.sendMessage(tabId, { type: CHROMODS_DARK_PING }, { frameId: 0 });
       return true;
     } catch {
       return false;
@@ -1503,7 +1543,7 @@ async function ensureDarkModeScript(tabId) {
 }
 
 async function captureVisibleTab(tab) {
-  if (!tab?.windowId) return null;
+  if (!tab?.windowId || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
   try {
     return await chrome.tabs.captureVisibleTab(tab.windowId, {
       format: "jpeg",
@@ -1730,7 +1770,7 @@ function sendDarkThemeMessage(tabId, config, enabled) {
       type: CHROMODS_DARK_THEME_UPDATE,
       config,
       enabled,
-    });
+    }, { frameId: 0 });
     if (sent && typeof sent.catch === "function") sent.catch(() => {});
   } catch {
     /* page may not have the script yet */
@@ -1744,20 +1784,6 @@ async function pushDarkThemeToTab(host, config) {
   const enabled = next.enabled !== false;
   const tabId = activeTab.id;
   if (!darkScriptReady) darkScriptReady = await ensureDarkModeScript(tabId);
-  if (darkScriptReady) {
-    try {
-      await chrome.scripting.executeScript({
-        target: { tabId },
-        func: (siteConfig, isEnabled) => {
-          globalThis.__chromodsApplyDarkTheme?.(siteConfig, isEnabled);
-        },
-        args: [next, enabled],
-      });
-      return;
-    } catch {
-      /* fall through to a runtime message */
-    }
-  }
   sendDarkThemeMessage(tabId, next, enabled);
 }
 
@@ -2173,7 +2199,7 @@ async function applyDarkOnActiveTab(enabled) {
           type: CHROMODS_DARK_WIPE,
           enabled,
           screenshot,
-        });
+        }, { frameId: 0 });
       } catch {
         /* storage apply still runs */
       }
@@ -2213,7 +2239,7 @@ function bindControls() {
             type: CHROMODS_DARK_WIPE,
             enabled: next,
             screenshot,
-          });
+          }, { frameId: 0 });
         } catch {
           /* storage apply below still runs */
         }

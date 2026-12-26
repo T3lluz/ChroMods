@@ -1,0 +1,12 @@
+/* Zen Internet moves the final home feed filter beside All. */
+[page-subtype="home"] #chips {
+  display: flex !important;
+}
+
+[page-subtype="home"] #chips > yt-chip-cloud-chip-renderer:not(:first-child):not(:last-child) {
+  order: 1 !important;
+}
+
+[page-subtype="home"] #chips > yt-chip-cloud-chip-renderer:last-child {
+  margin-inline-end: 12px !important;
+}
