@@ -1,10 +1,6 @@
-/* Frosted mode supplies a backdrop inside the tab on opaque browsers. */
-html:has(body > #bar.bar + #main, body > #top + #main) {
-  background:
-    radial-gradient(ellipse 110% 102% at -2% -24%, transparent 35%, rgb(73 208 203 / 15%) 63%, transparent 69%),
-    radial-gradient(ellipse 84% 116% at 104% 126%, transparent 36%, rgb(161 126 253 / 19%) 67%, transparent 74%),
-    radial-gradient(ellipse 74% 86% at 0 0, #11494b, transparent 82%),
-    radial-gradient(ellipse 68% 90% at 100% 94%, #39325f, transparent 88%),
-    #0c1421;
-  background-attachment: fixed;
+/* A stronger tint also distinguishes the modes on a plain page. */
+#main {
+  --chromods-frost: 30px;
+  --chromods-frost-tint: rgb(79 84 91 / 57%);
+  --chromods-title-fill: #43474b;
 }

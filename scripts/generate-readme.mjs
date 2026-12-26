@@ -158,7 +158,7 @@ npm run release -- patch    # bump manifest.json + README, ready to tag
 
 Releases are cut by pushing a \`v<version>\` tag that matches \`manifest.json\`; \`.github/workflows/release.yml\` tests, packages, and publishes the ZIP the updater points at. See [docs/RELEASING.md](docs/RELEASING.md).
 
-Chromium only. On t3lluz.com, **Glass background** works in Classic and Rooms. **Frosted** adds a colored backdrop inside the page. **Transparent** clears the page background. Standard Chromium still shows the tab's own background. Seeing through the window requires browser support.
+Chromium only. On t3lluz.com, **Glass background** clears the solid page color in Classic and Rooms and keeps any existing background image. **Sheer** lets more of the page show through. **Frosted** gives panels a brighter tint and blurs page images more. The browser or window manager controls desktop transparency and blur separately.
 
 Settings sync under \`chroModsSettings\`.
 
