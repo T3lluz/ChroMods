@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 // Render each case after enabling just its own switch in the extension.
 // Use explicit native styles where the browser default would also pass.
 export const cases = {
-  "immersive-search": ['<div id="content"><div class="ytSearchboxComponentInputBoxHasFocus"></div><main id="page-manager"></main></div>', "main", "filter", "blur(20px)"],
+  "immersive-search": ['<div id="content"><yt-searchbox><input class="ytSearchboxComponentInput"></yt-searchbox><main id="page-manager"></main></div>', "main", "filter", "blur(20px)"],
   "feed-layout": ['<ytd-rich-grid-renderer><div class="ytd-rich-grid-renderer" id="contents"></div></ytd-rich-grid-renderer>', "#contents", "display", "grid"],
   "early-new-to-you": ['<div page-subtype="home"><div id="chips"><yt-chip-cloud-chip-renderer></yt-chip-cloud-chip-renderer></div></div>', "#chips > *", "marginInlineEnd", "12px"],
   "hide-filter-chips": ['<div page-subtype="home"><ytd-feed-filter-chip-bar-renderer></ytd-feed-filter-chip-bar-renderer></div>', "div > *", "display", "none"],
@@ -83,6 +83,10 @@ export const cases = {
   "cgpt-decorative": ['<picture></picture>', "picture", "opacity", "0.65"],
   "cgpt-reduced-motion": ['<div id="page-header"><button data-testid="share-chat-button"></button></div>', "button", "transitionDuration", "1e-06s"],
   "cgpt-hide-hint": ['<div data-testid="thread-disclaimer"></div>', "div", "display", "none"],
+
+  "t3lluz-navigation": ['<header id="bar" class="bar"></header>', "#bar", "backdropFilter", "blur(18px) saturate(1.4)"],
+  "t3lluz-panels": ['<main id="main"><div class="ws"><section class="win"></section></div></main>', ".win", "borderRadius", "12px"],
+  "t3lluz-search": ['<div class="sr-dlg"><div class="sr-in"></div></div>', ".sr-in", "borderRadius", "8px"],
 };
 
 async function checkGuide(page) {
@@ -105,7 +109,7 @@ async function checkGuide(page) {
           </a>
         </ytd-guide-entry-renderer></div></ytd-guide-section-renderer>
       </div></ytd-guide-renderer></div>
-    </div></tp-yt-app-drawer><div id="page-manager"></div><ytd-watch-flexy></ytd-watch-flexy></ytd-app>`;
+    </div></tp-yt-app-drawer><div id="page-manager"><ytd-watch-flexy></ytd-watch-flexy></div></ytd-app>`;
   });
   const link = page.locator("#endpoint");
   await link.hover();
@@ -128,8 +132,11 @@ async function checkGuide(page) {
     el.insertAdjacentHTML("beforeend", '<div style="height:100px"></div>');
   });
   assert.deepEqual(await link.boundingBox(), box, "Scrollbar must not shift or clip the pill");
+  assert.equal(await page.locator("#page-manager").evaluate(el => getComputedStyle(el).marginLeft), "80px");
   await page.locator("ytd-watch-flexy").evaluate(el => el.setAttribute("fullscreen", ""));
   assert.equal(await page.locator("#page-manager").evaluate(el => getComputedStyle(el).marginLeft), "0px");
+  await page.locator("ytd-watch-flexy").evaluate(el => el.removeAttribute("fullscreen"));
+  assert.equal(await page.locator("#page-manager").evaluate(el => getComputedStyle(el).marginLeft), "80px");
   await page.mouse.move(1200, 700);
 }
 
@@ -152,10 +159,13 @@ export async function checkRenderedMod(page, id) {
   assert.ok(cases[id], "Missing browser case for " + id);
   if (id === "cgpt-reduced-motion") await page.emulateMedia({ reducedMotion: "reduce" });
   const [markup, selector, property, expected, pseudo] = cases[id];
-  const actual = await page.evaluate(([markup, selector, property, pseudo]) => {
-    document.body.innerHTML = markup;
-    return getComputedStyle(document.querySelector(selector), pseudo)[property];
-  }, [markup, selector, property, pseudo]);
+  await page.evaluate(markup => { document.body.innerHTML = markup; }, markup);
+  if (id === "immersive-search") {
+    await page.locator("yt-searchbox input").focus();
+    await page.locator(selector).evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+  }
+  const actual = await page.evaluate(([selector, property, pseudo]) =>
+    getComputedStyle(document.querySelector(selector), pseudo)[property], [selector, property, pseudo]);
   assert.equal(actual, expected, id + " " + property + " was " + actual);
   if (id === "ytm-hover" || id === "gemini-hover") {
     await page.locator("button").focus();

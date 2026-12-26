@@ -1,4 +1,4 @@
-import { checkRenderedMod } from "./rendered-mods.mjs";
+import { cases, checkRenderedMod } from "./rendered-mods.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -60,6 +60,7 @@ try {
     ["x", "x.com", '<div data-testid="primaryColumn"><div><div id="tabs"><nav role="tablist"></nav></div></div></div>', "#tabs", "top", "-50px"],
     ["twitch", "www.twitch.tv", '<main><nav class="top-nav"></nav><div class="persistent-player--theatre"></div></main>', "nav", "visibility", "hidden"],
     ["chatgpt", "chatgpt.com", '<div data-app-shell-frame="true"><form data-chatgpt-composer><div data-composer-surface-variant="compact"><button data-composer-navigation-target="reasoning" data-selected-reasoning-effort="high">High</button></div></form><div data-code-block="true" data-theme="dark"><pre>code</pre></div></div>', "[data-composer-surface-variant]", "borderRadius", "24px"],
+    ["t3lluz", "t3lluz.com", ...cases["t3lluz-navigation"]],
   ];
   const setMods = (site, enabled) => worker.evaluate(({ site, enabled }) =>
     chrome.storage.sync.set({ chroModsSettings: {
@@ -191,6 +192,7 @@ try {
   await popup.goto(new URL("/popup/popup.html", worker.url()).href);
   const mods = await popup.evaluate(() => FEATURE_META.map(({ id, site }) => ({ id, site })));
   await popup.close();
+  assert.deepEqual(new Set(fixtures.map(([site]) => site)), new Set(mods.map(mod => mod.site)));
   const disabled = Object.fromEntries(mods.map(({ id }) => [id, false]));
   const special = {
     "feed-layout": "feed-layout-grid",
@@ -206,6 +208,8 @@ try {
       const css = readFileSync(path.join(root, "styles", site, file + ".css"), "utf8").trim();
       await worker.evaluate(features => chrome.storage.sync.set({ chroModsSettings: { features } }),
         { ...disabled, [id]: true });
+      // The guide needs a fresh page manager after the search fixture removed the first one.
+      if (id === "compact-sidebar") await page.reload();
       await page.waitForFunction(css =>
         document.getElementById("chromods-styles")?.textContent.includes(css), css
       ).catch(error => { throw new Error(`Failed to apply ${id}`, { cause: error }); });

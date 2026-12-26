@@ -18,6 +18,7 @@ const SITE_STYLE_DIRS = [
   "x",
   "twitch",
   "chatgpt",
+  "t3lluz",
 ];
 
 const FORBIDDEN_PATTERNS = [
@@ -752,6 +753,31 @@ test("chatgpt mods skip page transparency and nested ampersands", () => {
   }
 });
 
+test("t3lluz styles target the workspace, its navigation and the search dialog", () => {
+  const manifest = JSON.parse(read("manifest.json"));
+  const theming = manifest.content_scripts.find((entry) => entry.js.includes("scripts/content-script.js"));
+  for (const matches of [manifest.host_permissions, theming.matches, manifest.web_accessible_resources[0].matches]) {
+    assert.ok(matches.includes("*://t3lluz.com/*"));
+    assert.ok(matches.includes("*://www.t3lluz.com/*"));
+    assert.ok(!matches.includes("*://*.t3lluz.com/*"));
+  }
+
+  const nav = read(style("t3lluz", "t3lluz-navigation.css"));
+  assert.match(nav, /#bar \.ws-btn\[aria-current="page"\]/);
+  assert.match(nav, /#dock a\[aria-current="page"\]/);
+  assert.match(nav, /backdrop-filter:\s*blur/);
+
+  const panels = read(style("t3lluz", "t3lluz-panels.css"));
+  assert.match(panels, /#main \.ws \.win/);
+  assert.match(panels, /var\(--wc,/);
+  assert.match(panels, /\.tab\[aria-selected="true"\]/);
+
+  const search = read(style("t3lluz", "t3lluz-search.css"));
+  assert.match(search, /\.scrim:has\(> \.sr-dlg\)/);
+  assert.match(search, /\.sr-in:focus-within/);
+  assert.match(search, /\.sr-row\[aria-selected="true"\]/);
+});
+
 test("popup assets exist and reference each other", () => {
   const html = read("popup/popup.html");
   assert.match(html, /popup\.css/);
@@ -937,6 +963,7 @@ test("popup defines theater and feed subsettings", () => {
   assert.match(js, /site:\s*"x"/);
   assert.match(js, /site:\s*"twitch"/);
   assert.match(js, /site:\s*"chatgpt"/);
+  assert.match(js, /site:\s*"t3lluz"/);
   assert.match(js, /gmail-glass/);
   assert.match(js, /gemini-input-code/);
   assert.match(js, /x-overlay-fix/);
@@ -953,7 +980,7 @@ test("popup defines theater and feed subsettings", () => {
   assert.doesNotMatch(js, /commentsBackground|theater-glass|Glass \+ blur/);
 });
 
-test("hostname matching maps YouTube, YouTube Music, GitHub, Google, DuckDuckGo, Gmail, Gemini, X, Twitch, and ChatGPT URLs", () => {
+test("hostname matching maps supported URLs to their sites", () => {
   const api = new Function(`${read("scripts/sites.js")}; return { matchSiteFromUrl };`)();
   assert.equal(api.matchSiteFromUrl("https://www.youtube.com/watch?v=x")?.id, "youtube");
   assert.equal(api.matchSiteFromUrl("https://youtu.be/x")?.id, "youtube");
@@ -979,10 +1006,13 @@ test("hostname matching maps YouTube, YouTube Music, GitHub, Google, DuckDuckGo,
   assert.equal(api.matchSiteFromUrl("https://twitch.tv/")?.id, "twitch");
   assert.equal(api.matchSiteFromUrl("https://chatgpt.com/")?.id, "chatgpt");
   assert.equal(api.matchSiteFromUrl("https://www.chatgpt.com/c/abc")?.id, "chatgpt");
+  assert.equal(api.matchSiteFromUrl("https://t3lluz.com/")?.id, "t3lluz");
+  assert.equal(api.matchSiteFromUrl("https://www.t3lluz.com/#home")?.id, "t3lluz");
+  assert.equal(api.matchSiteFromUrl("https://files.t3lluz.com/"), null);
   assert.equal(api.matchSiteFromUrl("https://example.com/"), null);
 });
 
-test("site registry detects YouTube, YouTube Music, GitHub, Google, DuckDuckGo, Gmail, Gemini, X, Twitch, and ChatGPT hosts", () => {
+test("site registry includes the supported hosts", () => {
   const js = read("scripts/sites.js");
   assert.match(js, /id:\s*"youtube"/);
   assert.match(js, /id:\s*"ytmusic"/);
@@ -995,6 +1025,7 @@ test("site registry detects YouTube, YouTube Music, GitHub, Google, DuckDuckGo, 
   assert.match(js, /id:\s*"x"/);
   assert.match(js, /id:\s*"twitch"/);
   assert.match(js, /id:\s*"chatgpt"/);
+  assert.match(js, /id:\s*"t3lluz"/);
   assert.match(js, /youtube\.com/);
   assert.match(js, /github\.com/);
   assert.match(js, /google\.com/);
@@ -1032,6 +1063,7 @@ test("popup categories have custom icons and animated expansion", () => {
   assert.match(js, /site-x/);
   assert.match(js, /site-twitch/);
   assert.match(js, /site-chatgpt/);
+  assert.match(js, /site-t3lluz/);
   assert.match(js, /#C5221F/);
   assert.match(js, /#FC413D/);
   assert.match(js, /#00B95C/);

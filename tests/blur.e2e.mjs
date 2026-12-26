@@ -28,14 +28,14 @@ try {
       <div id="masthead-container"><ytd-masthead>
         <div id="background" class="ytd-masthead"></div><button>Menu</button>
       </ytd-masthead></div>
-      <ytd-watch-flexy theater>
+      <div id="page-manager"><ytd-watch-flexy theater>
         <div id="movie_player" class="html5-video-player">
           <video muted></video><div class="ytp-right-controls"></div>
         </div>
         <div id="below">
           <ytd-comments><div id="contents" style="background:black"></div></ytd-comments>
         </div>
-      </ytd-watch-flexy>
+      </ytd-watch-flexy></div>
     </ytd-app>`,
   }));
   await page.goto("https://www.youtube.com/watch?v=blur");

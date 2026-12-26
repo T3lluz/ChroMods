@@ -98,7 +98,7 @@ function buildReadme({ version, sites, features }) {
 <div align="center">
   <img src="icons/icon.svg" width="72" height="72" alt="ChroMods" />
   <h1>ChroMods</h1>
-  <p>Chrome MV3 theming mods for ${sitesPhrase}.<br/>Styles adapted from <a href="https://github.com/sameerasw/my-internet">my-internet</a>.</p>
+  <p>Chrome MV3 theming mods for ${sitesPhrase}.<br/>Includes styles adapted from <a href="https://github.com/sameerasw/my-internet">my-internet</a>.</p>
   <p>
     <img alt="Version" src="https://img.shields.io/badge/v${version}-111111?label=version" />
     <img alt="Manifest V3" src="https://img.shields.io/badge/MV3-4285F4?logo=googlechrome&logoColor=white" />
@@ -162,7 +162,7 @@ Chromium only. Zen browser-window transparency is excluded because Chromium cann
 
 ## License
 
-MIT — CSS derived from [my-internet](https://github.com/sameerasw/my-internet) (MIT). Dark mode engine from [Dark Reader](https://github.com/darkreader/darkreader) (MIT).
+ChroMods uses the MIT license. It includes styles adapted from [my-internet](https://github.com/sameerasw/my-internet) and the [Dark Reader](https://github.com/darkreader/darkreader) engine, both MIT licensed.
 `;
 }
 

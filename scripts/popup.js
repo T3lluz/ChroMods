@@ -680,6 +680,30 @@ const FEATURE_META = [
     title: "Hide hint",
     description: "Hide the ChatGPT can make mistakes disclaimer.",
   },
+  {
+    id: "t3lluz-navigation",
+    site: "t3lluz",
+    category: "navigation",
+    title: "Frosted navigation",
+    description: "Blur the top bar and mobile dock. Mark the active workspace in mint.",
+    defaultEnabled: true,
+  },
+  {
+    id: "t3lluz-panels",
+    site: "t3lluz",
+    category: "appearance",
+    title: "Panel accents",
+    description: "Tint panels to match their icons and fit the forecast on narrow screens.",
+    defaultEnabled: true,
+  },
+  {
+    id: "t3lluz-search",
+    site: "t3lluz",
+    category: "search",
+    title: "Focused search",
+    description: "Blur the dashboard behind search and highlight the selected result.",
+    defaultEnabled: true,
+  },
 ];
 
 for (const feature of FEATURE_META) {

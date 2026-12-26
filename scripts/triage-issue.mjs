@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 const UPSTREAM_REPO = "sameerasw/my-internet";
 const UPSTREAM_BRANCH = "main";
 const UPSTREAM_RAW = `https://raw.githubusercontent.com/${UPSTREAM_REPO}/${UPSTREAM_BRANCH}`;
-const STYLE_TITLE = /^\[STYLE\]\s+(\S+)/i;
+const STYLE_TITLE = /^\[STYLE\]\s+(\S+)\s*$/i;
 const LABEL_AUTO_PR = "auto-pr";
 const LABEL_NEEDS_ATTENTION = "NeedsAttention";
 
@@ -19,19 +19,14 @@ function loadSiteApi(root) {
 }
 
 export function parseStyleHost(title = "", body = "") {
-  const fromTitle = String(title).match(STYLE_TITLE);
-  if (fromTitle) {
-    return normalizeHost(fromTitle[1]);
-  }
-
-  const urlMatch = String(body).match(/\*\*URL:\*\*\s+(\S+)/i) || String(body).match(/https?:\/\/[^\s)]+/i);
-  if (!urlMatch) return null;
-  try {
-    const host = new URL(urlMatch[1] || urlMatch[0]).hostname;
-    return normalizeHost(host);
-  } catch {
-    return null;
-  }
+  const fromTitle = String(title).match(STYLE_TITLE)?.[1];
+  const fromPopup = String(body).match(/^\*\*URL:\*\*\s+https?:\/\/([^/\s?#]+)/im)?.[1];
+  const host = normalizeHost(fromTitle ?? fromPopup);
+  // Only pass a hostname to the agent, never arbitrary issue text or a page URL.
+  const labels = host.split(".");
+  if (host.length > 253 || labels.length < 2 || !/^[a-z]/.test(labels.at(-1))) return null;
+  if (["localhost", "local", "internal", "home.arpa"].some((suffix) => host.endsWith(`.${suffix}`))) return null;
+  return labels.every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) ? host : null;
 }
 
 export function normalizeHost(value) {
@@ -112,14 +107,25 @@ function fileNameCandidates(host) {
   return [`${host}.css`, `+${host}.css`, `-${host}.css`];
 }
 
-async function fetchText(url, fetchImpl) {
-  const response = await fetchImpl(url, { headers: { "User-Agent": "ChroMods-issue-triage" } });
-  if (!response?.ok) return null;
+async function fetchText(file, fetchImpl) {
+  const headers = { "User-Agent": "ChroMods-issue-triage", Accept: "application/vnd.github.raw+json" };
+  const get = (url) => fetchImpl(url, { headers, signal: AbortSignal.timeout(10000) });
+  let response;
+  try {
+    response = await get(`${UPSTREAM_RAW}/${file}`);
+  } catch {
+    // A failed raw download can still be available through GitHub's Contents API.
+  }
+  if (!response || response.status === 429 || response.status >= 500) {
+    response = await get(`https://api.github.com/repos/${UPSTREAM_REPO}/contents/${file}?ref=${UPSTREAM_BRANCH}`);
+  }
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Upstream stylesheet lookup failed (HTTP ${response.status})`);
   return response.text();
 }
 
 export async function findUpstreamStyles(host, { fetchImpl = fetch } = {}) {
-  const mappingJson = await fetchText(`${UPSTREAM_RAW}/css-mapping.json`, fetchImpl);
+  const mappingJson = await fetchText("css-mapping.json", fetchImpl);
   let mapped = new Map();
   if (mappingJson) {
     try {
@@ -134,7 +140,7 @@ export async function findUpstreamStyles(host, { fetchImpl = fetch } = {}) {
     const names = mappedFile ? [mappedFile, ...fileNameCandidates(candidate)] : fileNameCandidates(candidate);
     for (const fileName of names) {
       const relative = `websites/${fileName}`;
-      const css = await fetchText(`${UPSTREAM_RAW}/${relative}`, fetchImpl);
+      const css = await fetchText(relative, fetchImpl);
       if (css != null) {
         return {
           host: candidate,
@@ -168,9 +174,12 @@ function existingLabels(labels) {
 }
 
 export async function classifyIssue(
-  { title = "", body = "", labels = [] } = {},
-  { root = repoRootFrom(), fetchImpl = fetch } = {}
+  { title = "", body = "", labels = [], state, pull_request, author_association } = {},
+  { root = repoRootFrom(), fetchImpl = fetch, manual = false } = {}
 ) {
+  if (pull_request || (state && state !== "open")) {
+    return { verdict: "skip", reason: "not-open-issue" };
+  }
   const labelNames = existingLabels(labels);
   if (labelNames.includes(LABEL_AUTO_PR)) {
     return {
@@ -187,7 +196,7 @@ export async function classifyIssue(
       reason: "not-style-request",
       label: LABEL_NEEDS_ATTENTION,
       comment:
-        "This doesn't look like a straightforward `[STYLE] host` port from [my-internet](https://github.com/sameerasw/my-internet), so I labeled it **NeedsAttention**.",
+        "This issue needs review. Automatic styling requests use `[STYLE] example.com`.",
     };
   }
 
@@ -202,14 +211,25 @@ export async function classifyIssue(
     };
   }
 
+  // A public issue must not give its author access to a maintainer's local agent.
+  if (!manual && author_association !== "OWNER") {
+    return {
+      verdict: "complex",
+      reason: "needs-approval",
+      host,
+      label: LABEL_NEEDS_ATTENTION,
+      comment: `A maintainer can run **Issue triage** manually to approve styling **${host}**.`,
+    };
+  }
+
   const upstream = await findUpstreamStyles(host, { fetchImpl });
   if (!upstream) {
     return {
-      verdict: "complex",
+      verdict: "original",
       reason: "no-upstream-css",
       host,
-      label: LABEL_NEEDS_ATTENTION,
-      comment: `No matching stylesheet for **${host}** in [sameerasw/my-internet](https://github.com/sameerasw/my-internet/tree/main/websites), so I labeled this **NeedsAttention**.`,
+      label: LABEL_AUTO_PR,
+      comment: `Queued **${host}** in T3 Code for an original style. Upstream has no matching stylesheet.`,
     };
   }
 
@@ -234,48 +254,24 @@ export async function classifyIssue(
     upstreamUrl: upstream.url,
     portableFeatures: features.map((feature) => feature.id),
     label: LABEL_AUTO_PR,
-    comment: `Queued a Cursor Cloud Agent to port **${host}** from \`${upstream.file}\`.`,
+    comment: `Queued **${host}** in T3 Code for a port from [my-internet](https://github.com/sameerasw/my-internet).`,
   };
 }
 
-export function buildCloudAgentPrompt({ issue, classification }) {
-  const host = classification.host;
-  const features = (classification.portableFeatures || []).map((id) => `- \`${id}\``).join("\n");
-  return `You are working in the ChroMods Chrome MV3 extension repo (T3lluz/ChroMods). Follow AGENTS.md.
-
-Implement GitHub issue #${issue.number}: ${issue.title}
-${issue.url}
-
-${issue.body || ""}
-
-This is a SIMPLE style port. Do not push to main. Open one pull request from a feature branch.
-
-## Task
-Port Chromium-adapted theming for **${host}** from upstream my-internet.
-
-- Fetch the latest file (do not use memory): ${classification.upstreamUrl}
-- Upstream path: \`${classification.upstreamFile}\`
-- Named non-transparency features (starting point only — still read the FULL upstream file):
-${features || "- (all non-transparency CSS in that file)"}
-
-## Transparency (strict)
-Skip Zen page/browser transparency. DROP rules whose job is making page chrome transparent (\`background: transparent\`, \`background: none\`, \`background-color: transparent\` on html/body/header/nav/player/shell).
-Do NOT drop an entire \`/* …transparency */\` comment block if it also contains layout, radius, hide-element, or theater rules — keep those, flatten nested \`&\` selectors, and put them in a non-transparency module.
-Committed CSS must not include those transparent page-background declarations.
-
-## README (strict)
-Do not hand-edit README.md. After SITE_META + FEATURE_META are wired, run \`npm run readme\`. \`scripts/generate-readme.mjs\` lists every site from SITE_META (tagline, table, sections, install line). If the README is missing the new site, the generator is stale — fix the generator, do not paste into README.md.
-
-## Required playbook
-1. Split upstream CSS into focused files under \`styles/<site-id>/\`.
-2. Chromium-adapt: flatten nested \`&\` selectors, drop \`@-moz-document\` and Firefox-only \`scrollbar-width\`.
-3. Wire: FEATURES + FEATURE_SITE (or prefix helper) in \`scripts/content-script.js\`; defaults in \`scripts/background.js\` and content-script; FEATURE_META in \`scripts/popup.js\` with \`site: "<site-id>"\`; SITE_META + icon + \`docs/sites/<site-id>.svg\` for new sites; manifest theming content_scripts matches AND web_accessible_resources matches.
-4. Update tests that asserted the site was absent. Add \`tests/css-compat.test.js\` coverage that the new CSS has no transparent page backgrounds and no nested \`&\`.
-5. CSS is derived from my-internet (MIT).
-6. Run \`npm test\` then \`npm run readme\`. Do not open a PR if either fails.
-7. PR title like \`Add ${host} theming mods\`. PR body must include \`Fixes #${issue.number}\` and name every skipped transparency feature.
-
-Never merge. Never commit to main.`;
+export function buildT3Request(issue, classification) {
+  if (!Number.isSafeInteger(issue.number) || issue.number < 1) throw new Error("Invalid issue number");
+  if (classification.label !== LABEL_AUTO_PR) throw new Error("Issue is not eligible for T3 Code");
+  const source = classification.verdict === "original" ? "original" : classification.upstreamFile;
+  if (source !== "original" && !/^websites\/[+-]?[a-z0-9._-]+\.css$/i.test(source)) {
+    throw new Error("Invalid upstream stylesheet path");
+  }
+  return {
+    repository: "T3lluz/ChroMods",
+    issue_number: issue.number,
+    updated_at: issue.updated_at,
+    host: classification.host,
+    source,
+  };
 }
 
 function parseArgs(argv) {
@@ -292,17 +288,10 @@ function parseArgs(argv) {
 
 function readIssueInput(args) {
   if (args["issue-json"]) {
-    const issue = JSON.parse(fs.readFileSync(args["issue-json"], "utf8"));
-    return {
-      number: issue.number,
-      title: issue.title || "",
-      body: issue.body || "",
-      url: issue.url || issue.html_url || "",
-      labels: issue.labels || [],
-    };
+    return JSON.parse(fs.readFileSync(args["issue-json"], "utf8"));
   }
   return {
-    number: args["issue-number"] || args.number || "",
+    number: Number(args["issue-number"] || args.number),
     title: args.title || "",
     body: args.body || "",
     url: args["issue-url"] || "",
@@ -314,16 +303,12 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const root = args.root ? path.resolve(args.root) : repoRootFrom();
   const issue = readIssueInput(args);
-  const classification = await classifyIssue(
-    {
-      title: issue.title,
-      body: issue.body,
-      labels: issue.labels,
-    },
-    { root }
-  );
-  if (classification.verdict === "simple") {
-    classification.prompt = buildCloudAgentPrompt({ issue, classification });
+  const classification = await classifyIssue(issue, {
+    root,
+    manual: process.env.GITHUB_EVENT_NAME === "workflow_dispatch",
+  });
+  if (classification.label === LABEL_AUTO_PR) {
+    classification.request = buildT3Request(issue, classification);
   }
 
   const json = JSON.stringify(classification, null, 2);

@@ -1,0 +1,41 @@
+#bar.bar,
+#dock.dock {
+  --chromods-mint: #7fefdc;
+  background: rgb(13 22 25 / 88%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border-color: rgb(127 239 220 / 20%);
+}
+
+#bar .ws-btn,
+#bar .mod {
+  border-radius: 8px;
+}
+
+#bar .ws-btn[aria-current="page"] {
+  background: var(--chromods-mint);
+  color: #092a28;
+}
+
+#bar .ws-btn[aria-current="page"] .badge {
+  color: #674100;
+}
+
+#bar .mod.find {
+  background: rgb(0 0 0 / 24%);
+  border-color: rgb(127 239 220 / 22%);
+  color: var(--soft);
+}
+
+#bar .mod.find:hover,
+#bar .bar-here,
+#dock a[aria-current="page"] {
+  color: var(--chromods-mint);
+}
+
+#dock a:not([aria-current="page"]) {
+  color: var(--dim);
+}
+
+#dock a[aria-current="page"]::before {
+  background: var(--chromods-mint);
+}

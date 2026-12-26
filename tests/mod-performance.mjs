@@ -50,6 +50,7 @@ try {
       await page.route("https://**/*", route => route.fulfill({ contentType: "text/html", body }), { times: 1 });
       await page.emulateMedia({ reducedMotion: id === "cgpt-reduced-motion" ? "reduce" : "no-preference" });
       await page.goto("https://" + host + "/watch");
+      if (id === "immersive-search") await page.locator("yt-searchbox input").focus();
       if (i) {
         const selector = id === "movable-live-chat" ? "#chromods-movable-chat-styles" :
           id === "twitch-movable-live-chat" ? "#chromods-twitch-movable-chat-styles" : "#chromods-styles";
