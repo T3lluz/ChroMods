@@ -74,6 +74,9 @@ const DEFAULT_SETTINGS = {
     "cgpt-fallback": true,
     "cgpt-reduced-motion": true,
     "cgpt-hide-hint": true,
+    "t3lluz-navigation": true,
+    "t3lluz-panels": true,
+    "t3lluz-search": true,
   },
   subsettings: {
     theater: {
@@ -109,6 +112,7 @@ const DEFAULT_SETTINGS = {
     x: { enabled: true },
     twitch: { enabled: true },
     chatgpt: { enabled: true },
+    t3lluz: { enabled: true },
   },
 };
 

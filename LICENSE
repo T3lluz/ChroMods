@@ -2,7 +2,7 @@ MIT License
 
 Copyright (c) 2026 T3lluz and ChroMods contributors
 
-Website styles in styles/ are derived from sameerasw/my-internet, which is also
+Some styles in styles/ are derived from sameerasw/my-internet, which is also
 MIT licensed. The forced dark mode engine in scripts/vendor/darkreader.js is
 Dark Reader, Copyright (c) 2018 Dark Reader Ltd, also MIT licensed.
 

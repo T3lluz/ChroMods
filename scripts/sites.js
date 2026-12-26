@@ -63,6 +63,13 @@ const SITE_META = [
     hostnames: ["chatgpt.com"],
     icon: "site-chatgpt",
   },
+  {
+    id: "t3lluz",
+    title: "t3lluz",
+    hostnames: ["t3lluz.com"],
+    hostnamePattern: /^t3lluz\.com$/i,
+    icon: "site-t3lluz",
+  },
 ];
 
 const SITE_BY_ID = Object.fromEntries(SITE_META.map((site) => [site.id, site]));

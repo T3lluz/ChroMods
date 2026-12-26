@@ -124,6 +124,9 @@
     "cgpt-fallback": ["styles/chatgpt/cgpt-fallback.css"],
     "cgpt-reduced-motion": ["styles/chatgpt/cgpt-reduced-motion.css"],
     "cgpt-hide-hint": ["styles/chatgpt/cgpt-hide-hint.css"],
+    "t3lluz-navigation": ["styles/t3lluz/t3lluz-navigation.css"],
+    "t3lluz-panels": ["styles/t3lluz/t3lluz-panels.css"],
+    "t3lluz-search": ["styles/t3lluz/t3lluz-search.css"],
   };
 
   const FEATURE_SITE = {
@@ -180,6 +183,9 @@
     "cgpt-fallback": "chatgpt",
     "cgpt-reduced-motion": "chatgpt",
     "cgpt-hide-hint": "chatgpt",
+    "t3lluz-navigation": "t3lluz",
+    "t3lluz-panels": "t3lluz",
+    "t3lluz-search": "t3lluz",
   };
 
   const FEED_PARTS = {
@@ -296,6 +302,9 @@
       "cgpt-fallback": true,
       "cgpt-reduced-motion": true,
       "cgpt-hide-hint": true,
+      "t3lluz-navigation": true,
+      "t3lluz-panels": true,
+      "t3lluz-search": true,
     },
     subsettings: {
       theater: { ...DEFAULT_THEATER },
@@ -315,6 +324,7 @@
       x: { enabled: true },
       twitch: { enabled: true },
       chatgpt: { enabled: true },
+      t3lluz: { enabled: true },
     },
   };
 

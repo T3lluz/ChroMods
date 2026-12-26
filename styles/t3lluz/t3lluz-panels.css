@@ -1,0 +1,42 @@
+/* Each workspace window sets --wc to its title icon's color. */
+#main .ws .win {
+  --chromods-accent: var(--wc, var(--cyan));
+  --chromods-tint: color-mix(in srgb, var(--chromods-accent) 9%, var(--bg));
+  --faint: #969696;
+  --dim: #b3b3b3;
+  border-radius: 12px;
+  border-color: color-mix(in srgb, var(--chromods-accent) 26%, var(--bg));
+  background: linear-gradient(var(--chromods-tint), var(--bg) 120px);
+}
+
+#main .ws .win:is(:hover, :focus-within) {
+  border-color: color-mix(in srgb, var(--chromods-accent) 62%, var(--bg));
+}
+
+/* Titles and actions straddle the border. Keep the line behind them covered. */
+#main .ws .win > .ttl :is(h2, .tag) {
+  background: var(--chromods-tint);
+  border-radius: 5px;
+}
+
+#main .ws .win .tabs .tab[aria-selected="true"] {
+  background: color-mix(in srgb, var(--chromods-accent) 18%, var(--bg));
+  color: color-mix(in srgb, var(--chromods-accent) 50%, white);
+}
+
+#main .ws .win .tab[aria-selected="true"] .n {
+  color: inherit;
+}
+
+/* The forecast's fixed columns and gaps need 314px inside the weather panel. */
+@container (width < 314px) {
+  #main .dy-wx .wx-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #main .dy-wx .wx-week li {
+    grid-template-columns: 6ch 14px 4ch 1fr 4ch 4ch 6ch 4ch;
+    column-gap: 3px;
+    font-size: 12px;
+  }
+}
